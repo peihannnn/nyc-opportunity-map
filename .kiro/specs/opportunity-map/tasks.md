@@ -27,9 +27,9 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 - [-] 2. Configure environment variables and Supabase local dev stack
   - Create a `.env.local.example` file listing every required environment variable with placeholder values and inline comments: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`
   - Add `.env.local` to `.gitignore`
-  - Run `supabase init` to create the `supabase/` directory and `config.toml`
+  - Run `supabase init` to create the `supabase/` directory and `config.jsonc` (Supabase CLI 3.x generates JSONC, not TOML)
   - Document the `supabase start` command and expected local service URLs in a `docs/local-dev.md` file
-  - **Files / components likely affected:** `.env.local.example`, `.gitignore`, `supabase/config.toml`, `docs/local-dev.md`
+  - **Files / components likely affected:** `.env.local.example`, `.gitignore`, `supabase/config.jsonc`, `docs/local-dev.md`
   - **Dependencies:** Task 1
   - **Acceptance criteria:** `.env.local.example` contains all six variables; `supabase start` succeeds locally and exposes a Postgres connection and Studio UI; `.env.local` is not tracked by git
   - **Tests required:** none
