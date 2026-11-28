@@ -47,7 +47,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Tests required:** none
   - _Requirements: 10.4_
 
-- [ ] 4. Define the Entry and ContextIndicator schema with Drizzle and generate the initial migration
+- [x] 4. Define the Entry and ContextIndicator schema with Drizzle and generate the initial migration
   - Write `lib/db/schema.ts` containing `pgTable` definitions for `entries` and `context_indicators` with all column types matching the design: `uuid` primary keys with `gen_random_uuid()`, `text NOT NULL`, `boolean NOT NULL DEFAULT false`, `double precision NULLABLE`, `timestamptz NOT NULL`, `timestamptz NULLABLE`
   - Include the `tags text[]` NULLABLE column on the `entries` table (Postgres text array) for optional free-text discovery tags
   - Export TypeScript types `Entry` and `NewEntry` using Drizzle's `InferSelectModel` / `InferInsertModel`; the inferred types must represent `tags` as `string[] | null`
@@ -79,8 +79,9 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 ### Milestone 2: Seed Data Pipeline
 
 - [ ] 6. Define the SeedRecord TypeScript type and JSON validation logic
-  - Create `lib/seed/types.ts` with the `SeedRecord` interface matching the design (all required and optional fields, with strict types for `Category`, `Stage[]`, `Cost`, and `Borough` using union types); include the optional `tags?: string[]` field
+  - Create `lib/seed/types.ts` with the `SeedRecord` interface matching the design (all required and optional fields, with strict types for `Category`, `Stage[]`, `Cost`, and `Borough` using union types); `stage_eligibility` must be explicitly typed as a string array (`Stage[]`); include the optional `tags?: string[]` field
   - Write `lib/seed/validate.ts` with a `validateSeedRecord(record: unknown): { valid: true; data: SeedRecord } | { valid: false; errors: string[] }` function that checks all required fields are present, the `website_url` and `source_url` pass the WHATWG `URL` constructor (**syntactic validity only — no reachability check is performed**), and `last_verified_at` is a valid ISO 8601 date
+  - Validate `stage_eligibility`: it must be a non-empty array of valid Stage values; reject records where it is missing, not an array, empty, or contains an invalid Stage value
   - Treat `tags` as optional: an absent field or an empty array is valid; if present, it must be an array of strings, otherwise the record is rejected with a field-level error
   - Write `lib/seed/validate.test.ts` with unit tests: a fully valid record, records missing each required field one at a time, records with invalid URLs, a record with a valid URL that includes a path, a record with `tags` absent, a record with `tags: []`, a record with valid string tags, and a record with a non-string element in `tags` (rejected)
   - **Note on verification:** Live/reachable status is established by manual browser-based verification by the Curator when recording `last_verified_at`. Automated validation checks URL syntax only. Automated Health Checks run separately and may legitimately return 403/429 for valid live sources.
@@ -122,7 +123,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **This is a RELEASE GATE before public launch, not a development dependency.** Public UI tasks depend on the 10-entry dev seed (Task 6.2); public launch depends on this full 30–50 entry dataset.
   - Create `data/seed.json` containing between 30 and 50 verified entries covering all five boroughs (Manhattan, Brooklyn, Queens, Bronx, Staten Island) and all five categories (Learning Programs, Career-Readiness Programs, Mentorship and Networking, Community Organizations, Scholarships and Financial Aid)
   - Each entry must include a `website_url` and `source_url` that pass syntactic validation (WHATWG `URL` constructor) AND have been manually verified live by the Curator, plus a `last_verified_at` date within the last 180 days recorded at the time of that manual verification
-  - Entries must be distributed across all three `stage_eligibility` values and must include at least some entries classified as `Free`
+  - Across the dataset, all three Stage values must appear in entries' `stage_eligibility` arrays (an entry may list one or more stages), and the dataset must include at least some entries classified as `Free`
   - **Note on verification:** Live/reachable status is established by manual browser-based verification by the Curator when recording `last_verified_at`. Automated validation checks URL syntax only. Automated Health Checks run separately and may legitimately return 403/429 for valid live sources.
   - **Files / components likely affected:** `data/seed.json`
   - **Dependencies:** Task 6 (validation type definitions), Task 7 (seed script)
@@ -139,7 +140,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - Container task: the query-layer implementation and its property tests live in the subtasks below.
 
   - [ ] 9.1 Implement the Entry query layer (filter + search)
-    - Create `lib/entries/queries.ts` with a `getEntries(filters: EntryFilters): Promise<Entry[]>` function that constructs a Drizzle query against the `entries` table, applying WHERE clauses for `borough`, `category`, `stage_eligibility` (array contains), `cost_classification`, and a case-insensitive match for `q` across `program_name`, `description`, and the `tags text[]` array (via Postgres array containment / `unnest` + ILIKE); always excludes `hidden = true` and `retired = true` rows
+    - Create `lib/entries/queries.ts` with a `getEntries(filters: EntryFilters): Promise<Entry[]>` function that constructs a Drizzle query against the `entries` table, applying WHERE clauses for `borough`, `category`, `stage_eligibility` (a `text[]` column filtered via Postgres array containment — the selected Stage must be one of the entry's `stage_eligibility` array elements), `cost_classification`, and a case-insensitive match for `q` across `program_name`, `description`, and the `tags text[]` array (via Postgres array containment / `unnest` + ILIKE); always excludes `hidden = true` and `retired = true` rows
     - Export the `EntryFilters` type
     - Write unit tests in `lib/entries/queries.test.ts` with a Drizzle mock or test database: each filter type in isolation, all filters combined, a query that matches only via a `tags` value, empty result set, and no-filter (returns all public entries)
     - **Files / components likely affected:** `lib/entries/queries.ts`, `lib/entries/queries.test.ts`

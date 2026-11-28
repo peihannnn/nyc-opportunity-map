@@ -231,7 +231,7 @@ Entry {
   organization_name   : text           NOT NULL
   description         : text           NOT NULL
   category            : text           NOT NULL     -- enum: Learning Programs | Career-Readiness Programs | Mentorship and Networking | Community Organizations | Scholarships and Financial Aid
-  stage_eligibility   : text           NOT NULL     -- comma-separated: High School | College Student | Recent Graduate / Early Career
+  stage_eligibility   : text[]         NOT NULL     -- array of: High School | College Student | Recent Graduate / Early Career
   cost_classification : text           NOT NULL     -- enum: Free | Low-Cost | Paid
   borough             : text           NOT NULL     -- enum: Manhattan | Brooklyn | Queens | Bronx | Staten Island | Citywide
   neighborhood        : text           NULLABLE     -- sub-borough, optional
