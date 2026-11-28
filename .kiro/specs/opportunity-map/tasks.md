@@ -58,20 +58,21 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Tests required:** none (schema correctness validated in migration apply step)
   - _Requirements: 10.4_
 
-- [ ] 5. Apply RLS policies in the migration and run against the local Supabase instance
-  - Append RLS SQL to the migration file (or create a second migration): enable RLS on `entries` and `context_indicators`; add the three Entry policies:
-    - anon SELECT where `hidden = false AND retired = false`
-    - Curator write (INSERT/UPDATE) and full SELECT (including hidden/retired rows) restricted to the **single allowlisted Curator UID** — the policy must check the authenticated user's UID against an allowlisted curator UID stored as a server configuration value / Postgres setting, NOT grant write to any `authenticated` user
-    - service_role UPDATE restricted to the health-check fields (`health_check_status`, `health_check_code`, `health_last_ok_at`, `hidden`)
-  - Add ContextIndicator anon SELECT and service_role write policies
-  - Public sign-ups must be disabled in the Supabase Auth configuration so the `authenticated` role cannot be acquired by anyone other than the provisioned Curator (provisioning and sign-up disabling are handled in Task 16.2)
+- [x] 5. Apply RLS policies in the migration and run against the local Supabase instance
+  - Create a separate `0001_rls.sql` migration (do NOT edit the `0000` table-creation migration); enable RLS on `entries` and `context_indicators`; add the Entry policies:
+    - anon SELECT where `hidden = false AND retired = false` (scoped TO the `anon` role only)
+    - Curator SELECT of all rows (including hidden/retired) plus INSERT/UPDATE, restricted to authenticated users whose TRUSTED `app_metadata.role` claim equals `'curator'` (checked via `auth.jwt() -> 'app_metadata' ->> 'role'`) — NOT any `authenticated` user, NOT a Postgres-setting/UID allowlist; `user_metadata` must NEVER be used for authorization because it is user-editable. There is NO DELETE policy (retire via `retired = true`)
+    - Authenticated users WITHOUT the curator claim match no entries SELECT policy and therefore receive ZERO rows, and cannot INSERT or UPDATE
+  - Add a ContextIndicator anon SELECT (all rows) policy; add no anon or authenticated write policy (rows are populated only via seed/migration using the secret key)
+  - Define NO service_role RLS policy — the health-check route uses the server-only `SUPABASE_SECRET_KEY` (service_role), which BYPASSES RLS, so such a policy would be dead code. The restriction that health checks update only `health_check_status`, `health_check_code`, `health_last_ok_at`, and `hidden` is enforced in application code and tests, not via RLS
+  - Public sign-ups and anonymous sign-in must be disabled in the Supabase configuration (`config.jsonc`) so the `authenticated` role cannot be acquired by anyone other than the provisioned Curator (provisioning and the `app_metadata.role` claim are handled in Task 16.2)
   - Run `drizzle-kit migrate` against the local Supabase Postgres connection string to apply both migrations
   - Verify in Supabase Studio that RLS is enabled and all policies appear
-  - **Files / components likely affected:** `supabase/migrations/0001_rls_policies.sql` (or appended to `0000`), `lib/db/index.ts` (service-role client helper)
+  - **Files / components likely affected:** `supabase/migrations/0001_rls.sql`, `supabase/config.jsonc`, `lib/db/index.ts` (secret-key client helper)
   - **Dependencies:** Task 4
-  - **Acceptance criteria:** Supabase Studio shows RLS enabled on both tables and all five policies present; a query via the anon key returns zero rows for `hidden = true` entries; a query via the service-role key returns all rows; the Entry write policy references the allowlisted curator UID (not a blanket `authenticated` grant), so a non-curator authenticated account cannot INSERT or UPDATE entries
+  - **Acceptance criteria:** Supabase Studio shows RLS enabled on both tables and all policies present; a query via the anon key returns zero rows for `hidden = true` entries; a query via the secret (service_role) key returns all rows (it bypasses RLS); the Entry write/full-SELECT policy matches only authenticated users whose `app_metadata.role = 'curator'` claim is present (not a blanket `authenticated` grant, not a UID allowlist), so an authenticated account without the curator claim receives ZERO entries and cannot INSERT or UPDATE
   - **Tests required:** manual verification in Supabase Studio; integration test stub can be added in Milestone 7
-  - **Manual actions:** Curator must run `drizzle-kit migrate` against the production Supabase project once credentials are available; the curator UID allowlist value must be set once Task 16.2 has provisioned the account
+  - **Manual actions:** Curator must run `drizzle-kit migrate` against the production Supabase project once credentials are available; the Curator account's `app_metadata.role = 'curator'` claim must be set once Task 16.2 has provisioned the account
   - _Requirements: 6.1_
 
 ---
@@ -323,13 +324,14 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 - [ ] 16.2 Provision the single Curator account and disable public sign-ups
   - Create the single Curator account in the Supabase Auth dashboard (no in-app sign-up flow exists)
   - Disable public sign-ups in the Supabase Auth configuration so the `authenticated` role cannot be acquired by anyone other than the provisioned Curator
-  - Record the Curator's UID into the allowlist configuration value / Postgres setting referenced by the Entry write RLS policy (Task 5), so only that UID can INSERT/UPDATE entries
-  - Document the provisioning steps and the allowlist setting in `docs/deployment.md`
-  - **Files / components likely affected:** Supabase Auth dashboard configuration, the curator-UID allowlist Postgres setting, `docs/deployment.md`
-  - **Dependencies:** Task 5 (RLS policy referencing the allowlist), Task 16.1 (login flow)
-  - **Acceptance criteria:** No public sign-up is possible (attempting to sign up is rejected); only the provisioned Curator UID can write to `entries` under the RLS policy; the allowlist setting holds the correct curator UID
-  - **Tests required:** manual verification that (a) sign-up is disabled and (b) a second (non-curator) authenticated account cannot INSERT or UPDATE entries while the curator account can
-  - **Manual actions:** This is a Supabase dashboard action — create the account, toggle sign-ups off, and set the curator-UID allowlist value in the production project
+  - Set the Curator account's TRUSTED `app_metadata.role = 'curator'` claim (server-controlled, embedded in the signed JWT) that the Entry curator RLS policy (Task 5) checks via `auth.jwt()`, so only that account can SELECT all rows and INSERT/UPDATE entries; never rely on the user-editable `user_metadata` for this claim
+  - Also disable anonymous sign-in in the Supabase configuration (`config.jsonc`)
+  - Document the provisioning steps and the `app_metadata.role` claim setup in `docs/deployment.md`
+  - **Files / components likely affected:** Supabase Auth dashboard configuration, `supabase/config.jsonc`, `docs/deployment.md`
+  - **Dependencies:** Task 5 (curator RLS policy keyed on the `app_metadata.role` claim), Task 16.1 (login flow)
+  - **Acceptance criteria:** No public sign-up is possible (attempting to sign up is rejected); the Curator account carries the `app_metadata.role = 'curator'` claim; only an account with that claim can write to `entries` under the RLS policy
+  - **Tests required:** manual verification that (a) sign-up is disabled and (b) a second authenticated account WITHOUT the curator claim receives ZERO entries and cannot INSERT or UPDATE, while the curator account can
+  - **Manual actions:** This is a Supabase dashboard action — create the account, toggle sign-ups and anonymous sign-in off, and set the account's `app_metadata.role = 'curator'` claim in the production project
   - _Requirements: 6.1_
 
 - [ ] 17. Build the Admin Entry form (create and edit)

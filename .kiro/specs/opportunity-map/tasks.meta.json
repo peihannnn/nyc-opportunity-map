@@ -68,6 +68,23 @@
         "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
         "timestamp": 1795898542079
       }
+    ],
+    "5. Apply RLS policies in the migration and run against the local Supabase instance": [
+      {
+        "executionId": "2dd16ba2-b020-4d2a-8f24-80dfd664e039",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795899442698
+      },
+      {
+        "executionId": "01d5be44-f3c7-41b4-82ff-c060ad62027d",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795899849924
+      },
+      {
+        "executionId": "01d5be44-f3c7-41b4-82ff-c060ad62027d",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795900587858
+      }
     ]
   }
 }

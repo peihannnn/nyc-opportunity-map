@@ -258,19 +258,22 @@ Entry {
 All tables in the Supabase Postgres database have RLS enabled. The following policies govern access:
 
 **Entry table:**
-- Public read: authenticated with the `anon` key may SELECT rows where `hidden = false AND retired = false`.
-- Curator write: restricted to the single Curator account. Because V1 exposes no public sign-up (sign-ups are disabled in the Supabase Auth settings) and the only account that exists is the Curator's, the `authenticated` role maps to the single Curator. The policy additionally checks the authenticated user's UID against an allowlisted curator UID (stored as a server configuration value / Postgres setting) so that if additional auth accounts are ever created, only the designated curator UID retains write (INSERT, UPDATE) and full SELECT access including hidden and retired rows.
-- Health check write: the weekly cron route uses the Supabase `service_role` key (server-only, never exposed to the browser) to UPDATE `health_check_status`, `health_check_code`, `health_last_ok_at`, and `hidden` fields only.
+- Public read (anon): the `anon` role may SELECT rows where `hidden = false AND retired = false`. This SELECT policy is scoped TO the `anon` role only.
+- Curator access: granted to authenticated users whose TRUSTED `app_metadata.role` claim equals `'curator'`, checked via `auth.jwt() -> 'app_metadata' ->> 'role'`. `user_metadata` is NEVER used for authorization because it is user-editable; only `app_metadata` is server-controlled and embedded in the signed JWT. A matching curator may SELECT all rows (including hidden and retired entries) and INSERT/UPDATE rows. There is NO DELETE policy — entries are retired by setting `retired = true`, never deleted.
+- Authenticated non-curator access: an authenticated user WITHOUT the `app_metadata.role = 'curator'` claim matches no entries SELECT policy (the public SELECT policy is scoped to `anon` only) and therefore receives ZERO rows, and cannot INSERT or UPDATE.
+- Health check writes: the weekly cron route uses the server-only `SUPABASE_SECRET_KEY` (service_role), which BYPASSES RLS entirely. Therefore NO service_role RLS policy is defined — such a policy would be dead code. The restriction that health checks update only `health_check_status`, `health_check_code`, `health_last_ok_at`, and `hidden` is enforced in application code and tests, not via RLS.
 
 **ContextIndicator table:**
 - Public read: `anon` role may SELECT all rows.
-- Write: restricted to `service_role` only (populated via seed/migration).
+- Write: no anon or authenticated write policy; rows are populated only via the seed/migration path using the secret key.
 
 **No table permits public INSERT, UPDATE, or DELETE via the `anon` key.**
 
-Public sign-ups are disabled in the Supabase Auth dashboard configuration; the Curator account is provisioned manually. This is a required manual setup step documented in the deployment guide.
+Public sign-ups and anonymous sign-in are disabled in the Supabase configuration (`config.jsonc`); the Curator account is provisioned manually with the `app_metadata.role = 'curator'` claim. This is a required manual setup step documented in the deployment guide.
 
-These policies are defined in the initial Drizzle migration SQL file and enforced at the database level regardless of application-layer bugs.
+These policies live in a dedicated `0001_rls.sql` migration; the initial `0000` table-creation migration is unchanged. They are enforced at the database level regardless of application-layer bugs.
+
+Note that server-side Drizzle access over `DATABASE_URL` bypasses RLS, so public query helpers (such as `getEntries`) MUST always filter `hidden = false AND retired = false` in application code. RLS is a backstop for key-based (anon/authenticated) access paths, not the sole guarantee for server-side reads.
 
 ### ContextIndicator
 
