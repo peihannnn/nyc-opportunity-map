@@ -1,0 +1,483 @@
+# Design Document: Opportunity Map
+
+## Overview
+
+Opportunity Map is a public web application that helps NYC students and early-career people discover credible pathways to learning, work, and community support. The V1 scope covers the five NYC boroughs only.
+
+The application has two distinct user surfaces:
+- **Public site** — a browsable, searchable directory with a Map View and Comparison View, accessible to anyone with no account required.
+- **Admin Interface** — a password-protected tool for a single Curator to manage Directory Entries.
+
+### Technology Stack
+
+| Concern | Choice | Rationale |
+|---|---|---|
+| Framework | Next.js 15 (App Router) | Server Components for fast initial HTML; file-based routing; built-in cron support via `vercel.json`; strong ecosystem for accessibility and performance tooling |
+| Language | TypeScript | Type safety across the data model and API boundary is critical for a schema that must migrate cleanly to a hosted DB |
+| Styling | Tailwind CSS | Utility-first makes responsive breakpoints and color-contrast enforcement straightforward; no runtime overhead |
+| Map | react-leaflet + OpenStreetMap tiles | Open-source, no API key required, GeoJSON support for borough polygons, works with SSR via dynamic import |
+| ORM / DB | Drizzle ORM + Supabase Postgres | Supabase provides a hosted Postgres instance reachable from Vercel Functions; Drizzle's schema-first approach produces SQL migration files that are dialect-agnostic and checked into source control |
+| Scheduled jobs | Vercel Cron (via `vercel.json`) | Weekly HTTP GET to an internal route handler; no additional infrastructure |
+| Testing | Vitest + fast-check (property tests) + Testing Library (UI) | fast-check is the leading JS property-based testing library |
+| Deployment | Vercel | Matches the cron strategy; edge CDN for LCP requirements |
+
+### Key Design Decisions
+
+**Supabase Postgres from V1.** Vercel Functions run in read-only ephemeral containers; SQLite files are not durable across deployments. Supabase provides a hosted Postgres instance reachable from Vercel Functions via a connection string, with RLS enforced at the database level. Drizzle ORM with the `postgres-js` driver connects to Supabase Postgres directly.
+
+**Supabase Auth for the single-curator admin.** Rather than a custom session table and signed cookie, V1 uses Supabase Auth's email+password flow with `@supabase/ssr` for server-side session validation in Next.js middleware. This eliminates the AdminSession table and in-memory rate limiting, and means the Curator's credential is managed in the Supabase dashboard without touching application code.
+
+**Stateless filtering via URL query parameters.** All filtering is done by passing query params to Server Components. This satisfies Requirement 5.3 (no server-side personal data retention), enables deep-linking and browser back-button behavior, and keeps the directory SEO-friendly.
+
+**Admin interface as a Next.js route group.** The `/admin` route group uses Next.js middleware to enforce session authentication. This keeps the admin code in the same codebase without coupling it to the public site's rendering logic.
+
+**Health checks as a cron-triggered API route.** A `GET /api/health-check` route is called weekly by Vercel Cron. It processes entries in batches, applies the nuanced status logic (hide only on 404/410 after retry; queue-only for all other failures), and writes results to the database. This requires no external service.
+
+---
+
+## Architecture
+
+```mermaid
+graph TD
+    subgraph Public ["Public Site (Next.js App Router)"]
+        DIR["/directory — Directory page\nServer Component + filter params"]
+        ENTRY["/directory/[id] — Entry detail\nServer Component"]
+        MAP["/map — Map View\nClient Component (react-leaflet)"]
+        COMP["/comparison — Comparison View\nServer Component + Chart"]
+        SOURCES["/data-sources — Sources & Limitations\nStatic Server Component"]
+    end
+
+    subgraph Admin ["Admin Interface (/admin)"]
+        LOGIN["/admin/login — Auth page"]
+        QUEUE["/admin — Queue & dashboard"]
+        EDIT["/admin/entries/[id] — Edit Entry"]
+        NEW["/admin/entries/new — New Entry"]
+    end
+
+    subgraph API ["API Routes"]
+        HC["/api/health-check — Weekly cron endpoint"]
+        SEARCH["/api/entries — Search/filter (JSON)"]
+    end
+
+    subgraph Data ["Data Layer"]
+        DB[(Supabase Postgres\n(Drizzle ORM + postgres-js))]
+        SEED[Seed Dataset\nJSON file]
+    end
+
+    subgraph External ["External"]
+        OSM[OpenStreetMap Tiles]
+        CRON[Vercel Cron Scheduler]
+    end
+
+    DIR --> SEARCH
+    ENTRY --> DB
+    MAP --> DB
+    MAP --> OSM
+    COMP --> DB
+    QUEUE --> DB
+    EDIT --> DB
+    NEW --> DB
+    HC --> DB
+    CRON -- "GET /api/health-check weekly" --> HC
+    SEED -- "drizzle seed script at launch" --> DB
+```
+
+### Request Flow: Directory Search
+
+```mermaid
+sequenceDiagram
+    participant Browser
+    participant NextServer as Next.js Server
+    participant DB
+
+    Browser->>NextServer: GET /directory?q=mentorship&borough=Brooklyn&stage=college
+    NextServer->>DB: SELECT entries WHERE ... (Drizzle query)
+    DB-->>NextServer: Matching Entry rows
+    NextServer-->>Browser: Pre-rendered HTML with results
+    Browser->>Browser: Filter UI updates URL params via useRouter (no full reload for subsequent changes)
+```
+
+### Request Flow: Health Check
+
+```mermaid
+sequenceDiagram
+    participant Cron as Vercel Cron
+    participant HC as /api/health-check
+    participant DB as Supabase Postgres
+    participant External as Entry Source URL
+
+    Cron->>HC: GET /api/health-check (Authorization: Bearer CRON_SECRET)
+    HC->>DB: SELECT published entries (service_role key)
+    Note over HC,External: Max 5 concurrent outbound requests (p-limit);<br/>10s timeout per request;<br/>User-Agent: OpportunityMap-HealthCheck/1.0 (+${process.env.NEXT_PUBLIC_APP_URL})
+    loop For each entry (concurrency ≤ 5)
+        HC->>External: HEAD request
+        External-->>HC: HTTP status
+        alt 404 or 410
+            HC->>External: HEAD retry
+            External-->>HC: 404/410 again
+            HC->>DB: status = "confirmed_broken", hidden = true (service_role key)
+        else 403
+            HC->>DB: status = "indeterminate_blocked", hidden unchanged (service_role key)
+        else 429
+            HC->>DB: status = "indeterminate_rate_limited", hidden unchanged (service_role key)
+        else 5xx
+            HC->>External: HEAD retry
+            HC->>DB: status = "transient_server_error", hidden unchanged (service_role key)
+        else timeout/connection failure
+            HC->>External: retry once
+            HC->>DB: status = "transient_failure", hidden unchanged (service_role key)
+        else 2xx
+            HC->>DB: status = "ok", last_ok_at = now(), last_ok_code = status (service_role key)
+        end
+    end
+    HC-->>Cron: 200 OK with summary JSON
+```
+
+---
+
+## Components and Interfaces
+
+### Public Pages
+
+#### Directory Page (`/directory`)
+
+Accepts URL query parameters: `q` (text search), `borough`, `category`, `stage`, `cost`. All filtering is performed server-side by the Next.js Server Component, which passes params directly to the Drizzle query. The `q` text search matches against the concrete `program_name`, `description`, and `tags` columns (case-insensitive; the `tags` column is a Postgres `text[]` array). The filter UI is a Client Component that pushes updated params to the URL via `useRouter` without a full page reload.
+
+Displays:
+- Filter bar (Borough, Category, Stage, Cost)
+- Search input
+- Entry cards (name, organization, category badge, borough, cost)
+- Empty state with filter-broadening suggestion (Requirement 1.6)
+- "Data last updated" timestamp (Requirement 9.5)
+
+#### Entry Detail Page (`/directory/[id]`)
+
+Statically generated at build time for the seed dataset; ISR (Incremental Static Regeneration) with a 24-hour revalidation for curator-added entries.
+
+Displays:
+- Full Entry fields per Requirement 1.5
+- Source Record (organization name, URL, verification date)
+- Stale-data warning banner if `last_verified_at` is >= 180 days ago (Requirement 4.4)
+- Eligibility notes verbatim from source (Requirement 1.7)
+
+#### Map View (`/map`)
+
+A Client Component using react-leaflet with OpenStreetMap tiles. Loaded via `next/dynamic` with `ssr: false` to avoid SSR hydration issues with Leaflet.
+
+Displays:
+- Borough polygon layer (GeoJSON) with choropleth-style shading for Resource Density (count only, never a composite score)
+- Entry markers (clustered at zoom levels < 12)
+- Disclaimer: "Fewer mapped resources does not indicate fewer actual opportunities" (Requirement 2.3) — always visible, not hidden behind a toggle
+- Borough-level fallback for neighborhoods with insufficient data (Requirement 2.6)
+- Summary card popup on marker click with link to Entry detail (Requirement 2.4)
+
+Accessibility: each map marker has an `aria-label`; the borough layer has an `aria-describedby` pointing to the disclaimer; a keyboard-accessible table of Entry counts by borough is provided as an alternative to the visual map (WCAG 1.1.1, 1.3.1).
+
+#### Comparison View (`/comparison`)
+
+A Server Component rendering a table and bar chart (using a lightweight charting library — Recharts) showing Entry counts by Borough × Category.
+
+Displays:
+- Entry count table, Borough × Category (Requirement 3.1)
+- Context Indicator (e.g., youth population estimate) with source name, URL, and update date (Requirements 3.2–3.3)
+- Context Indicator omitted if not available for all five boroughs (Requirement 3.4)
+- Plain-language explanation of what the view shows and what it cannot prove (Requirement 3.6)
+- No composite index (Requirement 3.5)
+
+#### Data Sources and Limitations Page (`/data-sources`)
+
+Fully static Server Component. Lists:
+- All primary data sources (URL, organization, date)
+- Entry selection and verification methodology
+- Known coverage gaps
+- 180-day freshness policy in plain language (Requirement 9.3)
+
+### Admin Pages
+
+#### Login (`/admin/login`)
+
+Login is handled by Supabase Auth's email+password flow. The Next.js admin route group uses the `@supabase/ssr` package to read the Supabase session cookie server-side in middleware, redirecting unauthenticated requests to `/admin/login`. The single Curator's account is created once in the Supabase Auth dashboard; no sign-up flow is exposed in the app.
+
+#### Dashboard / Queue (`/admin`)
+
+Displays:
+- Entries with `last_verified_at` ≤ 150 days old (approaching stale — Requirement 6.5)
+- Entries in the Health Check review queue (all non-"ok" statuses) with status code and last successful check timestamp (Requirement 11.9)
+- Entry counts by status
+
+#### Entry Form (`/admin/entries/new`, `/admin/entries/[id]`)
+
+A single React form component used for both create and edit. Performs client-side validation for immediate feedback and server-side validation (Server Action) before writing to the database.
+
+Validates (Requirement 6.6–6.7):
+- All required fields populated
+- `website_url` is a syntactically valid URL (checked for SYNTACTIC validity only, using the WHATWG `URL` constructor; the validator does NOT check reachability)
+- On error: field-level error messages inline, input preserved
+
+Reachability is established by manual browser-based verification by the Curator, not by the seed/form validator. Automated Health Checks run separately and may return 403/429 for valid live sources.
+
+---
+
+## Data Models
+
+### Entry
+
+The core record. All column types use native Postgres types via Drizzle's `pgTable` helpers.
+
+```
+Entry {
+  id                  : uuid           PRIMARY KEY  DEFAULT gen_random_uuid()
+  program_name        : text           NOT NULL
+  organization_name   : text           NOT NULL
+  description         : text           NOT NULL
+  category            : text           NOT NULL     -- enum: Learning Programs | Career-Readiness Programs | Mentorship and Networking | Community Organizations | Scholarships and Financial Aid
+  stage_eligibility   : text           NOT NULL     -- comma-separated: High School | College Student | Recent Graduate / Early Career
+  cost_classification : text           NOT NULL     -- enum: Free | Low-Cost | Paid
+  borough             : text           NOT NULL     -- enum: Manhattan | Brooklyn | Queens | Bronx | Staten Island | Citywide
+  neighborhood        : text           NULLABLE     -- sub-borough, optional
+  tags                : text[]         NULLABLE     -- optional free-text tags for discovery (Postgres text array)
+  latitude            : double precision NULLABLE   -- for point markers; null = borough-level only
+  longitude           : double precision NULLABLE
+  eligibility_notes   : text           NULLABLE     -- verbatim from source
+  website_url         : text           NOT NULL
+  source_org_name     : text           NOT NULL
+  source_url          : text           NOT NULL
+  last_verified_at    : timestamptz    NOT NULL
+  hidden              : boolean        NOT NULL     DEFAULT false
+  retired             : boolean        NOT NULL     DEFAULT false
+  health_check_status : text           NULLABLE     -- ok | confirmed_broken | indeterminate_blocked | indeterminate_rate_limited | transient_failure | transient_server_error
+  health_check_code   : integer        NULLABLE     -- last recorded HTTP status code
+  health_last_ok_at   : timestamptz    NULLABLE     -- timestamp of last successful (2xx) health check
+  created_at          : timestamptz    NOT NULL
+  updated_at          : timestamptz    NOT NULL
+}
+```
+
+### Row Level Security (RLS)
+
+All tables in the Supabase Postgres database have RLS enabled. The following policies govern access:
+
+**Entry table:**
+- Public read: authenticated with the `anon` key may SELECT rows where `hidden = false AND retired = false`.
+- Curator write: restricted to the single Curator account. Because V1 exposes no public sign-up (sign-ups are disabled in the Supabase Auth settings) and the only account that exists is the Curator's, the `authenticated` role maps to the single Curator. The policy additionally checks the authenticated user's UID against an allowlisted curator UID (stored as a server configuration value / Postgres setting) so that if additional auth accounts are ever created, only the designated curator UID retains write (INSERT, UPDATE) and full SELECT access including hidden and retired rows.
+- Health check write: the weekly cron route uses the Supabase `service_role` key (server-only, never exposed to the browser) to UPDATE `health_check_status`, `health_check_code`, `health_last_ok_at`, and `hidden` fields only.
+
+**ContextIndicator table:**
+- Public read: `anon` role may SELECT all rows.
+- Write: restricted to `service_role` only (populated via seed/migration).
+
+**No table permits public INSERT, UPDATE, or DELETE via the `anon` key.**
+
+Public sign-ups are disabled in the Supabase Auth dashboard configuration; the Curator account is provisioned manually. This is a required manual setup step documented in the deployment guide.
+
+These policies are defined in the initial Drizzle migration SQL file and enforced at the database level regardless of application-layer bugs.
+
+### ContextIndicator
+
+Stores Context Indicators for the Comparison View. Loaded from a seed file; not editable in V1 Admin UI (Curator must edit the seed/migration to change them).
+
+```
+ContextIndicator {
+  id           : uuid      PRIMARY KEY  DEFAULT gen_random_uuid()
+  label        : text      NOT NULL     -- e.g., "Youth Population Estimate (ages 15–24)"
+  borough      : text      NOT NULL     -- one row per borough per indicator type
+  indicator_id : text      NOT NULL     -- groups rows for one logical indicator
+  value        : double precision NOT NULL
+  source_org   : text      NOT NULL
+  source_url   : text      NOT NULL
+  published_at : text      NOT NULL     -- ISO 8601 date string from the source
+}
+```
+
+**Complete-borough enforcement**: a Context Indicator is only displayed if all five boroughs have a row for the same `indicator_id`. This is enforced at query time, not in the data model.
+
+### Supabase Migration Workflow
+
+Schema changes are applied via `drizzle-kit generate` (which produces SQL migration files) followed by `drizzle-kit migrate` against the Supabase Postgres connection string. For V1, the initial schema is applied via a single migration file checked into source control. The seed script connects to Supabase Postgres directly using the same Drizzle instance.
+
+### Seed Data Loading
+
+A `scripts/seed.ts` file reads a local `data/seed.json` file and inserts rows via Drizzle in a transaction. The same validation rules applied by the Admin Entry form (required fields, valid URL) are applied to each seed record before insertion; any invalid record is logged and rejected with a non-zero exit code (Requirement 10.5). URL validation checks only the *syntactic* validity of each URL via the WHATWG `URL` constructor and does NOT perform any reachability check. Reachability is established by manual browser-based verification by the Curator, not by the seed/form validator. Automated Health Checks run separately and may return 403/429 for valid live sources. The seed script is run once at V1 launch (`npm run db:seed`).
+
+```
+SeedRecord {   // shape of data/seed.json entries
+  program_name        : string   required
+  organization_name   : string   required
+  description         : string   required
+  category            : Category required
+  stage_eligibility   : Stage[]  required
+  cost_classification : Cost     required
+  borough             : Borough  required
+  neighborhood?       : string
+  tags?               : string[]  -- optional free-text tags
+  latitude?           : number
+  longitude?          : number
+  eligibility_notes?  : string
+  website_url         : string   required (valid URL)
+  source_org_name     : string   required
+  source_url          : string   required (valid URL)
+  last_verified_at    : string   required (ISO 8601 date)
+}
+```
+
+---
+
+## Correctness Properties
+
+*A property is a characteristic or behavior that should hold true across all valid executions of a system — essentially, a formal statement about what the system should do. Properties serve as the bridge between human-readable specifications and machine-verifiable correctness guarantees.*
+
+### Property 1: Filter conjunction returns only matching entries
+
+*For any* combination of active filters (Borough, Category, Stage, Cost) and any Entry dataset, every Entry returned by the directory query must satisfy every selected filter value simultaneously, and no Entry that satisfies all active filters should be absent from the results.
+
+**Validates: Requirements 1.3, 1.4**
+
+### Property 2: Search results are subsets matching query terms
+
+*For any* non-empty search query string and any Entry dataset, every Entry returned must have the query term present in at least one of program name, description, or tags (case-insensitive), and no Entry that satisfies the match should be absent.
+
+**Validates: Requirements 1.2**
+
+### Property 3: Health check status machine produces correct status and visibility
+
+*For any* pair of HTTP status codes (initial response, retry response), the health check processor must produce the correct `health_check_status` value and `hidden` flag: `hidden = true` only when both the initial and retry responses are 404 or 410; all other outcome pairs (403, 429, 5xx, timeout, 2xx) must leave `hidden` unchanged and set the appropriate indeterminate or transient status string.
+
+**Validates: Requirements 4.5, 11.2, 11.3, 11.4, 11.5, 11.6, 11.8, 11.10**
+
+### Property 4: Stale and queue thresholds are applied consistently
+
+*For any* Entry and any current timestamp, the stale-data warning appears on the public detail page if and only if `now - last_verified_at >= 180 days`, and the Entry appears in the admin verification queue if and only if `now - last_verified_at >= 150 days`. Both thresholds are computed from the same `last_verified_at` field using the same arithmetic.
+
+**Validates: Requirements 4.4, 6.5, 9.1, 9.2**
+
+### Property 5: Seed and form validation reject invalid records consistently
+
+*For any* record (whether submitted via the Admin form or the seed script), if it is missing any required field or contains a syntactically invalid URL (one that the WHATWG `URL` constructor rejects), the record must be rejected with a field-level error message; no row is written to the database for that record. The same acceptance/rejection decision is produced by both validators for the same input.
+
+**Validates: Requirements 6.6, 6.7, 10.5**
+
+### Property 6: Context Indicator display requires complete borough coverage
+
+*For any* `indicator_id`, the Comparison View displays that indicator if and only if the `ContextIndicator` table contains a row for each of the five boroughs under that `indicator_id`. Any indicator with fewer than five borough rows must not appear, regardless of which boroughs are present.
+
+**Validates: Requirements 3.4**
+
+### Property 7: Hidden and retired entries are excluded from all public results
+
+*For any* Entry with `hidden = 1` or `retired = 1`, that Entry must not appear in any public directory query result, search result, map marker set, or Comparison View count — regardless of filter combination or current timestamp.
+
+**Validates: Requirements 4.5, 6.4**
+
+### Property 8: Entry detail completeness — all required fields present
+
+*For any* valid Entry stored in the database, the rendered Entry detail page must include: program name, organization name, description, eligibility notes (verbatim, unchanged), cost, location or service area, website URL, source organization name, source URL, and verification date. No field may be transformed, paraphrased, or omitted.
+
+**Validates: Requirements 1.5, 1.7, 4.1**
+
+### Property 9: Count accuracy across Map and Comparison Views
+
+*For any* Entry dataset, the Entry count displayed for a given Borough (in the Map View) and for a given Borough × Category cell (in the Comparison View) must equal the exact count of non-hidden, non-retired Entries associated with that Borough or Borough × Category combination in the database.
+
+**Validates: Requirements 2.2, 3.1**
+
+### Property 10: No composite fields in public API responses
+
+*For any* Entry dataset, the data returned by the map and comparison API endpoints must contain only raw Entry counts and individual Entry fields; no computed composite or multi-indicator numeric field may appear in any public API response.
+
+**Validates: Requirements 2.5, 3.5**
+
+### Property 11: Directory filtering produces no server-side data writes
+
+*For any* set of URL query parameters submitted to the public directory endpoint, the operation must produce zero writes to any database table as a side effect. The request is fully read-only.
+
+**Validates: Requirements 5.3**
+
+### Property 12: Entry data round-trip fidelity
+
+*For any* Entry created or updated via the Admin Interface, retrieving that Entry from the database must return field values that are byte-for-byte identical to the values submitted — no truncation, encoding change, whitespace normalization, or other transformation may occur to any text field.
+
+**Validates: Requirements 1.7, 6.3**
+
+---
+
+## Error Handling
+
+### Directory and Search
+
+- If the database query fails, the directory page renders a user-friendly error state ("Something went wrong loading programs — please try again") with a retry link. The error is logged server-side. No stack traces are exposed to the browser.
+- If no Entries match the active filters, the empty state message is displayed with filter-broadening suggestions (Requirement 1.6). This is a data condition, not an error.
+
+### Map View
+
+- If the GeoJSON borough file fails to load, the map renders with a plain tile layer and an inline notice: "Borough boundaries could not be loaded. Try refreshing." Entry markers still display if the Entry API succeeded.
+- If the Entry API fails, the map shows a notice and falls back to showing the base map with no markers.
+
+### Admin Entry Form
+
+- Server-side validation errors (missing field, invalid URL) are returned as structured JSON from the Server Action and rendered as inline field-level messages. The Curator's input is preserved in form state (Requirement 6.7).
+- Saving an Entry that would exceed the database write timeout surfaces a toast notification: "Save failed — please try again."
+
+### Health Check Route
+
+- The route is protected by a secret token in the `Authorization` header (set in Vercel Cron config and stored as an environment variable). Requests without the correct token return 401.
+- The health-check route uses the Supabase `service_role` key (`SUPABASE_SERVICE_ROLE_KEY`) to write health check results. This key is stored as a server-only environment variable and is never exposed to the browser or public API.
+- Health check requests are issued with a concurrency limit of 5 simultaneous outbound requests (using `p-limit`). Each individual request has a timeout of 10 seconds. Requests include a `User-Agent` header identifying the tool: `OpportunityMap-HealthCheck/1.0 (+${process.env.NEXT_PUBLIC_APP_URL})`. The contact URL is read from the `NEXT_PUBLIC_APP_URL` environment variable and must be set before deploying. This avoids hard-coding a domain that may not yet be registered.
+- If the health check for a single Entry errors unexpectedly (network exception, DNS failure), that Entry's status is set to `transient_failure` and the batch continues. The route returns a 200 with a summary including any error counts, so Vercel Cron does not suppress the response.
+- Partial failures (some entries checked, some not) are recorded; the next weekly run will cover unchecked entries.
+
+### Auth
+
+- Supabase Auth enforces its own login rate-limiting. Failed attempts return a generic "Invalid credentials" message with no detail about which field was wrong. Expired or missing sessions redirect to `/admin/login`.
+
+---
+
+## Testing Strategy
+
+### Unit Tests (Vitest)
+
+Unit tests cover specific logic, edge cases, and error conditions. Focus areas:
+
+- **Filter query builder**: concrete examples of each filter type, combinations, and the empty-result case.
+- **Stale-data logic**: exact boundary values — 179 days → no warning; 180 days → warning (>= 180 boundary); 149 days → not in queue; 150 days → admin queue (>= 150 boundary).
+- **Health check status machine**: each HTTP status code and retry sequence produces the correct status value and `hidden` flag.
+- **URL validation**: a set of valid and invalid URL strings against the WHATWG `URL` constructor.
+- **Seed validator**: records with each missing required field, records with invalid URLs, and a fully valid record.
+- **Context Indicator display logic**: indicator with 5-borough coverage shown; indicator with 4-borough coverage not shown.
+
+Unit tests do not hit the database or network. The Drizzle query layer is tested against a local Postgres test instance via the Supabase local dev stack.
+
+### Property-Based Tests (Vitest + fast-check)
+
+Each property test runs a minimum of 100 iterations. Test tags use the format: **Feature: opportunity-map, Property {N}: {short title}**
+
+- **Property 1** (filter conjunction): generate random Entry datasets and filter combinations (Borough, Category, Stage, Cost); assert all returned entries satisfy every active filter and no satisfying entry is excluded.
+- **Property 2** (search subset): generate random Entry datasets and query strings; assert every returned entry has the query term in name/description/tags, and no matching entry is absent.
+- **Property 3** (health check status machine): generate random (initial status code, retry status code) pairs; assert the resulting `health_check_status` string and `hidden` flag match the specification exactly for every outcome.
+- **Property 4** (stale/queue thresholds): generate random Entry timestamps and current timestamps; assert warning and queue flags are set by exactly the 180-day and 150-day thresholds respectively.
+- **Property 5** (seed/form validation rejects invalid records): generate random records with any required field missing or any URL invalid; assert rejection with field-level error and zero DB writes.
+- **Property 6** (Context Indicator coverage): generate random sets of ContextIndicator rows with 1–5 borough coverage; assert only indicators with all five boroughs are shown.
+- **Property 7** (hidden/retired exclusion): generate random Entry sets with mixed `hidden`/`retired` flags; assert no hidden or retired entry appears in any public query result.
+- **Property 8** (Entry detail completeness): generate random Entry objects; render the detail component; assert all 10 required fields are present and unchanged.
+- **Property 9** (count accuracy): generate random Entry datasets with varied hidden/retired/borough/category combinations; assert Map View borough counts and Comparison View cell counts match exact database counts.
+- **Property 10** (no composite fields): generate random Entry datasets; assert the map and comparison API responses contain no composite or multi-indicator derived numeric field.
+- **Property 11** (stateless filtering): generate random filter parameter sets; assert zero DB writes occur during any directory endpoint request.
+- **Property 12** (data round-trip fidelity): generate random Entry field values; assert stored and retrieved values are identical with no transformation.
+
+### Integration Tests
+
+Integration tests use a local Supabase dev stack (`supabase start`) for a real Postgres test database (fixtures are applied before each suite and torn down after):
+
+- Directory search with real query parameters end-to-end.
+- Admin entry create/edit/retire flow via Server Actions.
+- Health check API route with mocked `fetch` for external URLs but using a real Supabase Postgres connection for reads and writes.
+- Seed script loading a fixture JSON and validating the resulting database state.
+
+### Accessibility Tests
+
+- `axe-core` via `@axe-core/react` on all public pages in CI — zero violations at WCAG 2.1 AA level required to pass.
+- Manual keyboard navigation walkthrough for the Map View and filter bar before each release.
+
+### Performance
+
+- Lighthouse CI configured to fail the build if LCP > 2.5s or CLS > 0.1 on the simulated mid-range mobile profile (Requirement 8.2–8.3).
+- Run against the Directory page, Entry detail page, and Map View as the highest-weight pages.
