@@ -24,8 +24,8 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Tests required:** none at this stage
   - _Requirements: 8.1, 8.4_
 
-- [-] 2. Configure environment variables and Supabase local dev stack
-  - Create a `.env.local.example` file listing every required environment variable with placeholder values and inline comments: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`
+- [x] 2. Configure environment variables and Supabase local dev stack
+  - Create a `.env.local.example` file listing every required environment variable with placeholder values and inline comments: `DATABASE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`, `CRON_SECRET`, `NEXT_PUBLIC_APP_URL`
   - Add `.env.local` to `.gitignore`
   - Run `supabase init` to create the `supabase/` directory and `config.jsonc` (Supabase CLI 3.x generates JSONC, not TOML)
   - Document the `supabase start` command and expected local service URLs in a `docs/local-dev.md` file
@@ -372,7 +372,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 - [ ] 19. Build the health check API route with status classification logic
   - [ ] 19.1 Implement the health check route handler and status classification module
     - Create `lib/health-check/classify.ts` with a pure `classify(initialCode: number | 'timeout', retryCode: number | 'timeout'): { status: HealthCheckStatus; hidden: boolean }` function implementing the full state machine from the design
-    - Create `app/api/health-check/route.ts` as a Next.js route handler: validate the `Authorization: Bearer <CRON_SECRET>` header (return 401 if wrong); fetch all published entries via the service-role key; call `classify` for each entry; write results back to Postgres using `SUPABASE_SERVICE_ROLE_KEY`
+    - Create `app/api/health-check/route.ts` as a Next.js route handler: validate the `Authorization: Bearer <CRON_SECRET>` header (return 401 if wrong); fetch all published entries via the service-role key; call `classify` for each entry; write results back to Postgres using `SUPABASE_SECRET_KEY`
     - Use the `User-Agent` header: `OpportunityMap-HealthCheck/1.0 (+${process.env.NEXT_PUBLIC_APP_URL})`
     - Write unit tests for each status code / retry combination using mocked `fetch`
     - **Files / components likely affected:** `app/api/health-check/route.ts`, `lib/health-check/classify.ts`, `lib/health-check/classify.test.ts`

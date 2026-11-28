@@ -58,8 +58,8 @@ output**, which is the source of truth:
 | Database     | `DATABASE_URL`               | `postgresql://postgres:postgres@localhost:54322/postgres` |
 | Studio (UI)  | —                            | `http://localhost:54323`                                 |
 
-`supabase start` also prints the local `anon` key and `service_role` key — use
-those for `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
+`supabase start` also prints the local publishable key and secret key — use
+those for `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`.
 
 ## Configuring environment variables
 
@@ -75,7 +75,7 @@ those for `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY`.
 
 See `.env.local.example` for the full list of variables and which are public
 (`NEXT_PUBLIC_*`) versus server-only (`DATABASE_URL`,
-`SUPABASE_SERVICE_ROLE_KEY`, `CRON_SECRET`).
+`SUPABASE_SECRET_KEY`, `CRON_SECRET`).
 
 ## Pending steps
 

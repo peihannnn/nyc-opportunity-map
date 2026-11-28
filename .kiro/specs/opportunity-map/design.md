@@ -420,7 +420,7 @@ SeedRecord {   // shape of data/seed.json entries
 ### Health Check Route
 
 - The route is protected by a secret token in the `Authorization` header (set in Vercel Cron config and stored as an environment variable). Requests without the correct token return 401.
-- The health-check route uses the Supabase `service_role` key (`SUPABASE_SERVICE_ROLE_KEY`) to write health check results. This key is stored as a server-only environment variable and is never exposed to the browser or public API.
+- The health-check route uses the Supabase secret key (`SUPABASE_SECRET_KEY`) to write health check results. This key is stored as a server-only environment variable and is never exposed to the browser or public API.
 - Health check requests are issued with a concurrency limit of 5 simultaneous outbound requests (using `p-limit`). Each individual request has a timeout of 10 seconds. Requests include a `User-Agent` header identifying the tool: `OpportunityMap-HealthCheck/1.0 (+${process.env.NEXT_PUBLIC_APP_URL})`. The contact URL is read from the `NEXT_PUBLIC_APP_URL` environment variable and must be set before deploying. This avoids hard-coding a domain that may not yet be registered.
 - If the health check for a single Entry errors unexpectedly (network exception, DNS failure), that Entry's status is set to `transient_failure` and the batch continues. The route returns a 200 with a summary including any error counts, so Vercel Cron does not suppress the response.
 - Partial failures (some entries checked, some not) are recorded; the next weekly run will cover unchecked entries.
