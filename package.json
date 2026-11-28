@@ -12,9 +12,12 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "drizzle-orm": "^0.45.4",
     "next": "15.5.29",
+    "postgres": "^4.1.1",
     "react": "19.1.0",
-    "react-dom": "19.1.0"
+    "react-dom": "19.1.0",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
@@ -22,6 +25,7 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "autoprefixer": "^10.4.20",
+    "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
     "eslint-config-prettier": "^9.1.0",

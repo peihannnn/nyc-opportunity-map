@@ -36,7 +36,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Manual actions:** Team member must run `supabase start` locally and confirm connection; a real Supabase project must be created in the Supabase dashboard for staging/production use (project URL and anon/service-role keys recorded)
   - _Requirements: 6.1_
 
-- [ ] 3. Install Drizzle ORM with postgres-js driver and configure the database client
+- [x] 3. Install Drizzle ORM with postgres-js driver and configure the database client
   - Install `drizzle-orm`, `postgres` (postgres-js), and `drizzle-kit` as dependencies
   - Create `lib/db/index.ts` that initializes a Drizzle client using `DATABASE_URL` from environment variables
   - Add a `drizzle.config.ts` pointing at `lib/db/schema.ts` and the `supabase/migrations/` output directory
