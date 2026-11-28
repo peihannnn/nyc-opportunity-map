@@ -79,7 +79,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 
 ### Milestone 2: Seed Data Pipeline
 
-- [ ] 6. Define the SeedRecord TypeScript type and JSON validation logic
+- [x] 6. Define the SeedRecord TypeScript type and JSON validation logic
   - Create `lib/seed/types.ts` with the `SeedRecord` interface matching the design (all required and optional fields, with strict types for `Category`, `Stage[]`, `Cost`, and `Borough` using union types); `stage_eligibility` must be explicitly typed as a string array (`Stage[]`); include the optional `tags?: string[]` field
   - Write `lib/seed/validate.ts` with a `validateSeedRecord(record: unknown): { valid: true; data: SeedRecord } | { valid: false; errors: string[] }` function that checks all required fields are present, the `website_url` and `source_url` pass the WHATWG `URL` constructor (**syntactic validity only — no reachability check is performed**), and `last_verified_at` is a valid ISO 8601 date
   - Validate `stage_eligibility`: it must be a non-empty array of valid Stage values; reject records where it is missing, not an array, empty, or contains an invalid Stage value
@@ -92,7 +92,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Tests required:** unit tests (Vitest); see also Property 5 test in Task 6.1
   - _Requirements: 6.6, 6.7, 10.5, 10.6_
 
-- [ ]* 6.1 Write property test for seed/form validation consistency (Property 5)
+- [x]* 6.1 Write property test for seed/form validation consistency (Property 5)
   - **Property 5: Seed and form validation reject invalid records consistently**
   - Use fast-check to generate random record objects with arbitrary combinations of missing required fields and invalid URLs; assert every such record is rejected with a field-level error; assert valid records are accepted; assert no DB write path is reachable from an invalid record
   - Annotate test: `Feature: opportunity-map, Property 5: seed-and-form-validation-consistency`
