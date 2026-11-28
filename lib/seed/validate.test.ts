@@ -269,6 +269,52 @@ describe("validateSeedRecord", () => {
     });
   });
 
+  describe("null optional fields (treated as absent)", () => {
+    it("accepts neighborhood/latitude/longitude explicitly null", () => {
+      const record = {
+        ...baseValidRecord(),
+        neighborhood: null,
+        latitude: null,
+        longitude: null,
+      };
+      expect(validateSeedRecord(record).valid).toBe(true);
+    });
+
+    it("accepts eligibility_notes explicitly null", () => {
+      const record = { ...baseValidRecord(), eligibility_notes: null };
+      expect(validateSeedRecord(record).valid).toBe(true);
+    });
+
+    it("accepts tags explicitly null", () => {
+      const record = { ...baseValidRecord(), tags: null };
+      expect(validateSeedRecord(record).valid).toBe(true);
+    });
+
+    it("still rejects tags present as a string", () => {
+      const record = { ...baseValidRecord(), tags: "stem" };
+      const errors = expectInvalid(record);
+      expect(errors.some((e) => e.startsWith("tags"))).toBe(true);
+    });
+
+    it("still rejects tags with a non-string element", () => {
+      const record = { ...baseValidRecord(), tags: ["stem", 42] };
+      const errors = expectInvalid(record);
+      expect(errors.some((e) => e.startsWith("tags"))).toBe(true);
+    });
+
+    it("still rejects a non-number latitude present", () => {
+      const record = { ...baseValidRecord(), latitude: "40.7" };
+      const errors = expectInvalid(record);
+      expect(errors.some((e) => e.startsWith("latitude"))).toBe(true);
+    });
+
+    it("still rejects a non-string neighborhood present", () => {
+      const record = { ...baseValidRecord(), neighborhood: 123 };
+      const errors = expectInvalid(record);
+      expect(errors.some((e) => e.startsWith("neighborhood"))).toBe(true);
+    });
+  });
+
   it("accumulates multiple errors at once", () => {
     const record = {
       // program_name missing

@@ -99,7 +99,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - Minimum 100 iterations
   - **Validates: Requirements 6.6, 6.7, 10.5**
 
-- [ ] 6.2 Compile the development seed dataset — 10 manually verified entries for UI development
+- [x] 6.2 Compile the development seed dataset — 10 manually verified entries for UI development
   - Create `data/seed.dev.json` containing **exactly 10** manually verified entries spanning multiple boroughs and multiple categories (not necessarily all five of each), sufficient to build and exercise the public UI (Directory, Entry detail, Map View, Comparison View)
   - Each entry must include a syntactically valid `website_url` and `source_url` and a `last_verified_at` date; include at least one entry with populated `tags` and at least one entry with `latitude`/`longitude` null (to exercise the borough-level fallback)
   - This dataset is for development only; it does NOT gate public launch (the full 30–50 entry dataset in Task 8 is the release gate)

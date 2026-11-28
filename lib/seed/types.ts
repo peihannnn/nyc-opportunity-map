@@ -70,7 +70,9 @@ export const BOROUGHS: readonly Borough[] = [
  * A single entry as it appears in the seed JSON file.
  *
  * Required fields must always be present; optional fields (`neighborhood`,
- * `tags`, `latitude`, `longitude`, `eligibility_notes`) may be omitted.
+ * `tags`, `latitude`, `longitude`, `eligibility_notes`) may be omitted. Because
+ * JSON has no `undefined`, these optional fields may also be an explicit `null`
+ * to mean "no value" — the Entry columns they map to are nullable.
  */
 export interface SeedRecord {
   program_name: string;
@@ -81,11 +83,11 @@ export interface SeedRecord {
   stage_eligibility: Stage[];
   cost_classification: Cost;
   borough: Borough;
-  neighborhood?: string;
-  tags?: string[];
-  latitude?: number;
-  longitude?: number;
-  eligibility_notes?: string;
+  neighborhood?: string | null;
+  tags?: string[] | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  eligibility_notes?: string | null;
   /** Syntactically valid URL (WHATWG `URL` constructor). */
   website_url: string;
   source_org_name: string;

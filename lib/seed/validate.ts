@@ -123,7 +123,10 @@ export function validateSeedRecord(record: unknown): ValidationResult {
   }
 
   // --- Optional fields -------------------------------------------------------
-  if (r.tags !== undefined) {
+  // JSON has no `undefined`, and the Entry columns these map to are nullable,
+  // so an explicit `null` is treated the same as an absent value: "no value",
+  // which is always valid. Only a present, non-null value is type-checked.
+  if (!isAbsent(r.tags)) {
     if (!Array.isArray(r.tags)) {
       errors.push("tags: if present, must be an array of strings");
     } else if (!r.tags.every((t) => typeof t === "string")) {
@@ -131,22 +134,19 @@ export function validateSeedRecord(record: unknown): ValidationResult {
     }
   }
 
-  if (r.neighborhood !== undefined && typeof r.neighborhood !== "string") {
+  if (!isAbsent(r.neighborhood) && typeof r.neighborhood !== "string") {
     errors.push("neighborhood: if present, must be a string");
   }
 
-  if (
-    r.eligibility_notes !== undefined &&
-    typeof r.eligibility_notes !== "string"
-  ) {
+  if (!isAbsent(r.eligibility_notes) && typeof r.eligibility_notes !== "string") {
     errors.push("eligibility_notes: if present, must be a string");
   }
 
-  if (r.latitude !== undefined && !isFiniteNumber(r.latitude)) {
+  if (!isAbsent(r.latitude) && !isFiniteNumber(r.latitude)) {
     errors.push("latitude: if present, must be a number");
   }
 
-  if (r.longitude !== undefined && !isFiniteNumber(r.longitude)) {
+  if (!isAbsent(r.longitude) && !isFiniteNumber(r.longitude)) {
     errors.push("longitude: if present, must be a number");
   }
 
@@ -162,6 +162,14 @@ export function validateSeedRecord(record: unknown): ValidationResult {
 
 function isNonEmptyString(value: unknown): value is string {
   return typeof value === "string" && value.trim().length > 0;
+}
+
+/**
+ * True when an optional field carries "no value". JSON cannot express
+ * `undefined`, so an explicit `null` is treated identically to an absent key.
+ */
+function isAbsent(value: unknown): value is null | undefined {
+  return value === undefined || value === null;
 }
 
 function isFiniteNumber(value: unknown): value is number {
