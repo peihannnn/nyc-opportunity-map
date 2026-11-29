@@ -55,12 +55,12 @@ The V1 target geography is the five NYC boroughs only: Manhattan, Brooklyn, Quee
 
 #### Acceptance Criteria
 
-1. THE App SHALL display a Map View showing the geographic locations or service areas of all Entries that have a verifiable address or borough-level location.
-2. WHEN an Explorer selects a Borough or Neighborhood on the Map View, THE App SHALL highlight Entries associated with that area and display the Entry count for that area.
-3. WHEN Resource Density is shown by Borough or Neighborhood, THE App SHALL display a visible disclaimer stating that fewer mapped resources does not indicate fewer actual opportunities, and that coverage reflects available public data.
-4. WHEN an Explorer clicks a map marker, THE App SHALL display a summary card for that Entry with a link to the Entry detail page.
+1. THE App SHALL display a Map View that plots a point marker for every Entry with a verified stored latitude and longitude, and SHALL list every Entry that lacks verified coordinates in an accessible, non-map list alternative. THE App SHALL NOT create a marker from an approximated, geocoded, or borough-derived location.
+2. WHEN an Explorer selects a Borough on the Map View, THE App SHALL highlight the selected borough and filter the displayed markers, the accessible list, and the Entry counts to that borough. Borough selection is a highlight and filter control only and SHALL NOT create any approximate location point for an Entry.
+3. WHEN Resource Density is shown by Borough, THE App SHALL display a visible disclaimer stating that fewer mapped resources does not indicate fewer actual opportunities, and that coverage reflects available public data.
+4. WHEN an Explorer clicks or keyboard-activates a map marker, THE App SHALL display a summary card for that Entry with a link to the Entry detail page.
 5. THE App SHALL not combine Resource Density with any other indicator to produce a composite score or ranking.
-6. WHEN map data quality for a Neighborhood is insufficient to display reliable density, THE App SHALL display that Neighborhood at the Borough level only, with a note explaining the data limitation.
+6. WHEN an Entry does not have verified stored coordinates, THE App SHALL present that Entry in the accessible list alternative with its borough/service-area shown as text, rather than placing it at a borough centroid or any other approximated point.
 
 ---
 
@@ -252,11 +252,11 @@ The following are explicitly excluded from V1 to maintain scope and avoid unsupp
 | Directory becomes stale and misleads users | Data quality | 180-day verification policy; stale-data warning on overdue Entries |
 | Resource Density map implies causality about social mobility | Framing | Mandatory disclaimer on Map View; no composite scores |
 | Eligibility data paraphrased inaccurately | Data accuracy | Display eligibility as direct text from source organization |
-| Low coverage of Staten Island and outer-borough neighborhoods | Coverage gap | Coverage gap disclosed on Data Sources page; Borough-level fallback on Map View |
+| Low coverage of Staten Island and outer-borough neighborhoods | Coverage gap | Coverage gap disclosed on Data Sources page; accessible list alternative on Map View for Entries without verified coordinates |
 | Explorer interprets absence of listed programs as absence of opportunity | Misinterpretation | Explicit plain-language warnings on Map View and Comparison View |
 | Source URLs go dead between verification cycles | Link rot | Admin queue at 150 days; auto-flag on HTTP error; stale warning at 180 days; weekly automated Health Checks with one retry before flagging |
 | Admin interface compromised, corrupting Directory | Security | HTTPS-only, authentication, CSRF protection on Admin Interface |
-| Map data quality insufficient for Neighborhood-level display | Data quality | Borough-level fallback with explanation when Neighborhood data is insufficient |
+| Entry lacks verified coordinates, cannot be plotted accurately | Data quality | Entry shown in the accessible list alternative with its borough as text; never placed at an approximated or centroid point |
 | Health Check false positives hide valid Entries due to transient server errors | Source health automation | Only HTTP 404/410 (after one retry) trigger automatic hiding; 403, 429, 5xx, timeouts, and connection failures surface in admin queue without hiding; curator must explicitly hide or retire for all indeterminate statuses |
 | Health Check retry logic fails silently, leaving broken URLs in public results | Source health automation | Health Check status, HTTP response code, and last successful check timestamp are recorded and visible in Admin Interface for all published Entries |
 | V1 Seed Dataset contains invalid or outdated records at launch | Data quality | Same validation rules applied to seed records as to Curator-created Entries; rejected records logged before launch |

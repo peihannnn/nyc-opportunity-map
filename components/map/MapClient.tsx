@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useRef } from "react";
 import Link from "next/link";
 import type {
   Feature,
@@ -30,12 +30,21 @@ import { NYC_CENTER, NYC_DEFAULT_ZOOM, type LocatedEntry } from "@/lib/map/geo";
  *   - OpenStreetMap tiles (no API key),
  *   - the five NYC borough outlines as a GeoJSON layer drawn with ONE neutral
  *     style for every borough — deliberately NOT shaded by entry count, so the
- *     map makes no resource-density, ranking, or composite-score claim. Each
+ *     map makes no resource-density, ranking, or composite-score claim. The
+ *     currently selected borough is highlighted with a heavier, dashed outline
+ *     and higher fill opacity (a selection cue, not a density gradient). Each
  *     borough's plain count is available as a factual tooltip label and in the
- *     accessible table in the parent, and
+ *     accessible controls/table in the parent, and
  *   - a circle marker per located entry (placed only from real stored
  *     coordinates), each with an `aria-label` and a popup summary linking to
  *     the entry's detail page.
+ *
+ * Clicking a borough polygon selects it (via `onSelectBorough`); clicking the
+ * already-selected borough clears the selection. The parent mirrors the
+ * selection into the URL `borough` filter, so selection stays in sync across
+ * the Directory / Map / Comparison views. The map is a convenience pointer
+ * control; the parent also renders keyboard-operable borough buttons so the
+ * feature never depends on clicking an SVG path.
  *
  * The coverage disclaimer lives in the parent (`MapView`) as always-visible
  * text; the map region references it via `aria-describedby`.
@@ -44,9 +53,8 @@ import { NYC_CENTER, NYC_DEFAULT_ZOOM, type LocatedEntry } from "@/lib/map/geo";
 const DISCLAIMER_ID = "map-coverage-disclaimer";
 
 /**
- * Single neutral style applied to every borough outline. Using one style for
- * all boroughs (rather than a count-based gradient) keeps the map from
- * implying that one borough is "denser," higher-ranked, or scored.
+ * Neutral style for an UNSELECTED borough outline. One flat style for every
+ * borough (no count-based gradient) so the map implies no ranking or density.
  */
 const BOROUGH_STYLE: PathOptions = {
   color: "#1e3a8a", // blue-900 outline
@@ -55,18 +63,56 @@ const BOROUGH_STYLE: PathOptions = {
   fillOpacity: 0.25,
 };
 
+/**
+ * Style for the SELECTED borough. The difference from the neutral style is a
+ * selection affordance (thicker + dashed outline, darker fill) — NOT a value
+ * encoding. All boroughs would look identical if selected in turn, so nothing
+ * here communicates "more" or "better".
+ */
+const BOROUGH_SELECTED_STYLE: PathOptions = {
+  color: "#1e3a8a",
+  weight: 3,
+  dashArray: "6 3",
+  fillColor: "#60a5fa", // a flat, heavier fill for the chosen area only
+  fillOpacity: 0.45,
+};
+
 export interface MapClientProps {
   located: LocatedEntry[];
   /** Plain borough counts, shown as factual tooltip labels only. */
   boroughCounts: Record<string, number>;
   boroughGeoJson: FeatureCollection;
+  /** The currently selected borough name, or null when none is selected. */
+  selectedBorough: string | null;
+  /**
+   * Called when a borough polygon is activated. Clicking the already-selected
+   * borough passes `null` to clear the selection.
+   */
+  onSelectBorough: (borough: string | null) => void;
 }
 
 export function MapClient({
   located,
   boroughCounts,
   boroughGeoJson,
+  selectedBorough,
+  onSelectBorough,
 }: MapClientProps) {
+  // Keep the latest selection/handler in refs so the GeoJSON `onEachFeature`
+  // (bound once per feature) always sees current values without needing to
+  // rebind listeners on every render.
+  const selectedRef = useRef(selectedBorough);
+  const onSelectRef = useRef(onSelectBorough);
+  selectedRef.current = selectedBorough;
+  onSelectRef.current = onSelectBorough;
+
+  const styleBorough = useMemo(() => {
+    return (feature?: Feature<Geometry, GeoJsonProperties>): PathOptions => {
+      const name = (feature?.properties?.name as string | undefined) ?? "";
+      return name === selectedBorough ? BOROUGH_SELECTED_STYLE : BOROUGH_STYLE;
+    };
+  }, [selectedBorough]);
+
   const onEachBorough = useMemo(() => {
     return (feature: Feature<Geometry, GeoJsonProperties>, layer: Layer) => {
       const name = (feature.properties?.name as string | undefined) ?? "";
@@ -77,6 +123,13 @@ export function MapClient({
       layer.bindTooltip(`${name}: ${count} listed ${noun}`, {
         sticky: true,
         direction: "center",
+      });
+      // Pointer selection: click toggles the borough. Keyboard selection is
+      // provided by the parent's borough buttons (an SVG <path> is not a
+      // reliable keyboard target across browsers), so the map stays a
+      // convenience control and is never the ONLY way to select.
+      layer.on("click", () => {
+        onSelectRef.current(selectedRef.current === name ? null : name);
       });
     };
   }, [boroughCounts]);
@@ -96,8 +149,11 @@ export function MapClient({
       />
 
       <GeoJSON
+        // Re-key on the selection so Leaflet re-applies `style` to every
+        // feature when the highlighted borough changes.
+        key={selectedBorough ?? "none"}
         data={boroughGeoJson}
-        style={BOROUGH_STYLE}
+        style={styleBorough}
         onEachFeature={onEachBorough}
       />
 

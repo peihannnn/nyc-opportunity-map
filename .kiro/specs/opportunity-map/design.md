@@ -165,13 +165,15 @@ Displays:
 A Client Component using react-leaflet with OpenStreetMap tiles. Loaded via `next/dynamic` with `ssr: false` to avoid SSR hydration issues with Leaflet.
 
 Displays:
-- Borough polygon layer (GeoJSON) with choropleth-style shading for Resource Density (count only, never a composite score)
-- Entry markers (clustered at zoom levels < 12)
+- Borough polygon layer (GeoJSON) drawn with a single neutral style for every borough (no count-based choropleth shading, so the map implies no density, ranking, or composite score). The currently selected borough is highlighted with a heavier, dashed outline — a selection affordance, not a value encoding.
+- Entry markers plotted ONLY from verified stored `latitude`/`longitude`. The App never fabricates, geocodes, or borough-approximates a coordinate.
 - Disclaimer: "Fewer mapped resources does not indicate fewer actual opportunities" (Requirement 2.3) — always visible, not hidden behind a toggle
-- Borough-level fallback for neighborhoods with insufficient data (Requirement 2.6)
-- Summary card popup on marker click with link to Entry detail (Requirement 2.4)
+- Accessible list alternative for Entries without verified coordinates: they are listed (with borough/service-area as text and a link to the detail page), never placed at a borough centroid or any approximated point (Requirement 2.1, 2.6)
+- Summary card popup on marker click or keyboard activation, with link to Entry detail (Requirement 2.4)
 
-Accessibility: each map marker has an `aria-label`; the borough layer has an `aria-describedby` pointing to the disclaimer; a keyboard-accessible table of Entry counts by borough is provided as an alternative to the visual map (WCAG 1.1.1, 1.3.1).
+Borough selection (Requirement 2.2): selecting a borough — by clicking its polygon or by a keyboard-operable borough control — highlights that borough and filters the markers, the accessible list, and the counts to it. The selection is stored in the URL `borough` filter, so it stays in sync with the Directory and Comparison views, and a reset control clears it. Selection is a highlight/filter only and never creates an approximate location point.
+
+Accessibility: each map marker has an `aria-label` and a keyboard-operable popup; the map region has an `aria-describedby` pointing to the disclaimer; borough selection is operable via real `<button>` controls (not only by clicking an SVG path); a keyboard-accessible table of Entry counts by borough is provided as an alternative to the visual map (WCAG 1.1.1, 1.3.1).
 
 #### Comparison View (`/comparison`)
 

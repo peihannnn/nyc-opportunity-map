@@ -101,7 +101,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 
 - [x] 6.2 Compile the development seed dataset — 10 manually verified entries for UI development
   - Create `data/seed.dev.json` containing **exactly 10** manually verified entries spanning multiple boroughs and multiple categories (not necessarily all five of each), sufficient to build and exercise the public UI (Directory, Entry detail, Map View, Comparison View)
-  - Each entry must include a syntactically valid `website_url` and `source_url` and a `last_verified_at` date; include at least one entry with populated `tags` and at least one entry with `latitude`/`longitude` null (to exercise the borough-level fallback)
+  - Each entry must include a syntactically valid `website_url` and `source_url` and a `last_verified_at` date; include at least one entry with populated `tags` and at least one entry with `latitude`/`longitude` null (to exercise the accessible list alternative for Entries without verified coordinates)
   - This dataset is for development only; it does NOT gate public launch (the full 30–50 entry dataset in Task 8 is the release gate)
   - **Files / components likely affected:** `data/seed.dev.json`
   - **Dependencies:** Task 6 (validation type definitions)
@@ -258,19 +258,20 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Tests required:** unit tests for the API route; Property 7 and Property 10 tests cover hidden-entry exclusion and no-composite-fields
   - _Requirements: 2.1, 2.3, 2.5, 7.2, 7.3_
 
-- [ ] 14. Add Map View interactive features: borough selection, marker popups, and borough-level fallback
-  - [ ] 14.1 Implement borough selection, marker popups, and accessible table
-    - Wire the borough polygon onClick to highlight the clicked borough and display entry count for that area (Requirement 2.2)
-    - Implement marker click to display a summary card popup with Entry name, category, and a link to the Entry detail page (Requirement 2.4)
-    - Implement borough-level fallback: entries with `latitude = null` or `longitude = null` display at the borough centroid with a note "Borough-level location only" (Requirement 2.6)
-    - Create a keyboard-accessible `<table>` component below the map listing Entry counts by borough as an alternative to the visual map (WCAG 1.1.1, 1.3.1, Requirement 7.6)
-    - **Files / components likely affected:** `components/map/MapClient.tsx`, `components/map/BoroughTable.tsx`, `components/map/MarkerPopup.tsx`
+- [x] 14. Add Map View interactive features: borough selection, marker popups, and accessible list alternative
+  - [x] 14.1 Implement borough selection, marker popups, and accessible controls/table
+    - Wire borough selection (polygon click AND a keyboard-operable borough control) to highlight the selected borough and filter the markers, accessible list, and counts to that borough; store the selection in the URL `borough` filter so it stays in sync with the Directory and Comparison views; provide a reset control (Requirement 2.2)
+    - Implement marker click/keyboard activation to display a summary card popup with Entry name, category, and a link to the Entry detail page (Requirement 2.4)
+    - Entries with `latitude = null` or `longitude = null` (or otherwise unverified coordinates) remain in the accessible, non-map list alternative with their borough/service-area shown as text; the App does NOT place them at a borough centroid or any approximated point, and borough selection never creates an approximate location point (Requirement 2.1, 2.6)
+    - Highlight the selected borough with a neutral selection affordance (heavier/dashed outline), NOT a count-based density gradient, ranking, or composite score
+    - Create a keyboard-accessible `<table>`/controls below the map listing Entry counts by borough as an alternative to the visual map, with each borough name operable as a selection control (WCAG 1.1.1, 1.3.1, Requirement 7.6)
+    - **Files / components likely affected:** `components/map/MapClient.tsx`, `components/map/MapView.tsx`, `lib/map/geo.ts`
     - **Dependencies:** Task 13
-    - **Acceptance criteria:** Clicking a borough highlights it and shows entry count; clicking a marker shows the summary card with a working detail link; entries without coordinates show at borough centroid with the note; the accessible table renders counts for all five boroughs; counts match the database (Property 9)
-    - **Tests required:** unit tests for the borough centroid fallback logic; see Property 9 test (Task 14.2)
-    - _Requirements: 2.2, 2.4, 2.6, 7.3, 7.6_
+    - **Acceptance criteria:** Selecting a borough (by polygon click or keyboard control) highlights it, reflects the selection in the URL `borough` filter, and filters markers/list/counts to that borough; a reset control clears the selection; clicking or keyboard-activating a marker shows the summary card with a working detail link; entries without verified coordinates appear ONLY in the accessible list alternative (never at a centroid/approximated point); the accessible table renders counts for all five boroughs; counts match the database and exclude hidden/retired entries (Property 9)
+    - **Tests required:** unit tests for the borough selection/filter logic and the coordinate-safety split; see Property 9 test (Task 14.2)
+    - _Requirements: 2.1, 2.2, 2.4, 2.6, 7.3, 7.6_
 
-- [ ]* 14.2 Write property test for count accuracy in Map View (Property 9)
+- [x]* 14.2 Write property test for count accuracy in Map View (Property 9)
   - **Property 9: Count accuracy across Map and Comparison Views**
   - Use fast-check to generate random Entry datasets with varied `hidden`/`retired`/borough/category combinations; assert the Map View borough count equals the exact count of non-hidden, non-retired entries for each borough in the dataset
   - Annotate: `Feature: opportunity-map, Property 9: count-accuracy-map`

@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import type { FeatureCollection } from "geojson";
 
 import {
   FIVE_BOROUGHS,
   countByBorough,
+  isFiveBorough,
   splitByMappability,
   type MappableEntry,
 } from "@/lib/map/geo";
@@ -33,7 +34,36 @@ type LoadState = "loading" | "ready" | "error";
 
 export function MapView() {
   const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const queryString = searchParams.toString();
+
+  // The selected borough IS the URL `borough` filter — a single source of
+  // truth shared with the Directory and Comparison views and with the
+  // `/api/entries` fetch below. Only one of the five real boroughs is honored
+  // as a map selection (Citywide/unknown values are ignored here).
+  const boroughParam = searchParams.get("borough");
+  const selectedBorough = isFiveBorough(boroughParam) ? boroughParam : null;
+
+  /**
+   * Set (or clear) the borough selection by pushing an updated `borough` URL
+   * param without a full reload, preserving all other filters. Passing `null`
+   * removes the param (resets to all boroughs). The server re-filters via
+   * `/api/entries`, and the effect below refetches on the new query string.
+   */
+  const setBorough = useCallback(
+    (borough: string | null) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (borough !== null && isFiveBorough(borough)) {
+        params.set("borough", borough);
+      } else {
+        params.delete("borough");
+      }
+      const qs = params.toString();
+      router.push(qs ? `${pathname}?${qs}` : pathname);
+    },
+    [router, pathname, searchParams],
+  );
 
   const [state, setState] = useState<LoadState>("loading");
   const [entries, setEntries] = useState<MapEntry[]>([]);
@@ -142,6 +172,61 @@ export function MapView() {
         data, not the true number of opportunities in any area.
       </p>
 
+      {/* Keyboard-operable borough selector. This is the accessible equivalent
+          of clicking a borough on the map: every control is a real <button>,
+          reachable by Tab and activated by Enter/Space. `aria-pressed` conveys
+          the selected state without relying on color. */}
+      <section aria-labelledby="borough-select-heading" className="mb-4">
+        <h2
+          id="borough-select-heading"
+          className="text-sm font-medium text-gray-700"
+        >
+          Select a borough
+        </h2>
+        <div
+          role="group"
+          aria-label="Filter the map to one borough"
+          className="mt-2 flex flex-wrap gap-2"
+        >
+          {FIVE_BOROUGHS.map((borough) => {
+            const isSelected = selectedBorough === borough;
+            return (
+              <button
+                key={borough}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => setBorough(isSelected ? null : borough)}
+                className={
+                  isSelected
+                    ? "rounded-full border border-blue-700 bg-blue-700 px-3 py-1 text-sm font-medium text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                    : "rounded-full border border-gray-300 bg-white px-3 py-1 text-sm font-medium text-gray-800 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+                }
+              >
+                {borough}
+                {isSelected ? (
+                  <span aria-hidden="true" className="ml-1">
+                    ✓
+                  </span>
+                ) : null}
+              </button>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setBorough(null)}
+            disabled={selectedBorough === null}
+            className="rounded-full border border-gray-300 bg-white px-3 py-1 text-sm font-medium text-gray-800 hover:border-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            Show all boroughs
+          </button>
+        </div>
+        <p className="mt-2 text-sm text-gray-700" aria-live="polite">
+          {selectedBorough === null
+            ? "Showing programs in all five boroughs."
+            : `Showing programs in ${selectedBorough}.`}
+        </p>
+      </section>
+
       {state === "loading" ? (
         <div
           role="status"
@@ -173,7 +258,9 @@ export function MapView() {
 
       {state === "ready" && geoJson !== null ? (
         <>
-          {entries.length === 0 ? (
+          {entries.length === 0 && selectedBorough === null ? (
+            // Genuinely nothing to show and no borough chosen (e.g. a search
+            // that matches nothing): replace the map with guidance.
             <div
               role="status"
               className="flex h-[60vh] min-h-[360px] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-gray-300 bg-gray-50 p-6 text-center"
@@ -193,14 +280,40 @@ export function MapView() {
               </p>
             </div>
           ) : (
-            <MapClient
-              located={located}
-              boroughCounts={boroughCounts}
-              boroughGeoJson={geoJson}
-            />
+            <>
+              {/* A borough is selected but has no matching programs: keep the
+                  map and selector visible so the user can see the highlight
+                  and reset, with an inline note rather than a blank screen. */}
+              {entries.length === 0 ? (
+                <p
+                  role="status"
+                  className="mb-3 rounded-md border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700"
+                >
+                  No programs are currently cataloged in {selectedBorough} for
+                  the active filters.{" "}
+                  <button
+                    type="button"
+                    onClick={() => setBorough(null)}
+                    className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900"
+                  >
+                    Show all boroughs
+                  </button>
+                </p>
+              ) : null}
+              <MapClient
+                located={located}
+                boroughCounts={boroughCounts}
+                boroughGeoJson={geoJson}
+                selectedBorough={selectedBorough}
+                onSelectBorough={setBorough}
+              />
+            </>
           )}
 
-          {/* Accessible, keyboard-navigable alternative to the visual map. */}
+          {/* Accessible, keyboard-navigable alternative to the visual map. Each
+              borough name is a button that selects that borough, so the table
+              doubles as a keyboard control and reflects the current selection.
+              Counts reflect the entries currently shown (after any filters). */}
           <section aria-labelledby="borough-counts-heading" className="mt-8">
             <h2
               id="borough-counts-heading"
@@ -209,13 +322,15 @@ export function MapView() {
               Programs by borough
             </h2>
             <p className="mt-1 text-sm text-gray-600">
-              A text alternative to the map. These are plain counts of listed
-              programs, not a score or ranking.
+              A text alternative to the map. These are plain counts of the
+              programs currently shown, not a score or ranking. Select a borough
+              to focus the map and list on it.
             </p>
             <div className="mt-3 overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <caption className="sr-only">
-                  Number of listed programs in each New York City borough.
+                  Number of currently shown programs in each New York City
+                  borough. Activate a borough name to focus on that borough.
                 </caption>
                 <thead>
                   <tr className="border-b border-gray-300">
@@ -229,33 +344,52 @@ export function MapView() {
                       scope="col"
                       className="py-2 font-semibold text-gray-900"
                     >
-                      Listed programs
+                      Programs shown
                     </th>
                   </tr>
                 </thead>
                 <tbody>
-                  {FIVE_BOROUGHS.map((borough) => (
-                    <tr key={borough} className="border-b border-gray-200">
-                      <th
-                        scope="row"
-                        className="py-2 pr-4 font-normal text-gray-900"
+                  {FIVE_BOROUGHS.map((borough) => {
+                    const isSelected = selectedBorough === borough;
+                    return (
+                      <tr
+                        key={borough}
+                        className={
+                          isSelected
+                            ? "border-b border-gray-200 bg-blue-50"
+                            : "border-b border-gray-200"
+                        }
                       >
-                        {borough}
-                      </th>
-                      <td className="py-2 tabular-nums">
-                        {boroughCounts[borough] ?? 0}
-                      </td>
-                    </tr>
-                  ))}
+                        <th scope="row" className="py-1 pr-4 font-normal">
+                          <button
+                            type="button"
+                            aria-pressed={isSelected}
+                            onClick={() =>
+                              setBorough(isSelected ? null : borough)
+                            }
+                            className="inline-flex items-center gap-1 rounded px-1 py-1 text-left font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          >
+                            {borough}
+                            {isSelected ? (
+                              <span aria-hidden="true">✓</span>
+                            ) : null}
+                          </button>
+                        </th>
+                        <td className="py-1 tabular-nums">
+                          {boroughCounts[borough] ?? 0}
+                        </td>
+                      </tr>
+                    );
+                  })}
                   {boroughCounts.Citywide ? (
                     <tr className="border-b border-gray-200">
                       <th
                         scope="row"
-                        className="py-2 pr-4 font-normal text-gray-900"
+                        className="py-1 pr-4 font-normal text-gray-900"
                       >
                         Citywide
                       </th>
-                      <td className="py-2 tabular-nums">
+                      <td className="py-1 tabular-nums">
                         {boroughCounts.Citywide}
                       </td>
                     </tr>

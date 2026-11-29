@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   FIVE_BOROUGHS,
   countByBorough,
+  filterEntriesByBorough,
   hasValidCoordinates,
+  isFiveBorough,
   splitByMappability,
   type MappableEntry,
 } from "./geo";
@@ -129,5 +131,50 @@ describe("coordinate honesty", () => {
     const { located, unlocated } = splitByMappability(entries);
     expect(located).toEqual([]);
     expect(unlocated).toHaveLength(3);
+  });
+});
+
+describe("isFiveBorough", () => {
+  it("accepts each of the five real boroughs", () => {
+    for (const borough of FIVE_BOROUGHS) {
+      expect(isFiveBorough(borough)).toBe(true);
+    }
+  });
+
+  it("rejects Citywide, unknown strings, and nullish values", () => {
+    expect(isFiveBorough("Citywide")).toBe(false);
+    expect(isFiveBorough("Atlantis")).toBe(false);
+    expect(isFiveBorough("")).toBe(false);
+    expect(isFiveBorough(null)).toBe(false);
+    expect(isFiveBorough(undefined)).toBe(false);
+  });
+});
+
+describe("filterEntriesByBorough", () => {
+  const entries = [
+    entry({ id: "m1", borough: "Manhattan" }),
+    entry({ id: "m2", borough: "Manhattan" }),
+    entry({ id: "b1", borough: "Brooklyn" }),
+    entry({ id: "c1", borough: "Citywide" }),
+  ];
+
+  it("returns all entries when no borough is selected", () => {
+    expect(filterEntriesByBorough(entries, null)).toHaveLength(4);
+    expect(filterEntriesByBorough(entries, undefined)).toHaveLength(4);
+  });
+
+  it("returns only the exact-match borough's entries", () => {
+    const manhattan = filterEntriesByBorough(entries, "Manhattan");
+    expect(manhattan.map((e) => e.id).sort()).toEqual(["m1", "m2"]);
+  });
+
+  it("never widens a specific borough to include Citywide entries", () => {
+    const brooklyn = filterEntriesByBorough(entries, "Brooklyn");
+    expect(brooklyn.map((e) => e.id)).toEqual(["b1"]);
+    expect(brooklyn.some((e) => e.borough === "Citywide")).toBe(false);
+  });
+
+  it("returns an empty list for a borough with no entries", () => {
+    expect(filterEntriesByBorough(entries, "Staten Island")).toEqual([]);
   });
 });

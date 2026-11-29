@@ -103,6 +103,40 @@ export const FIVE_BOROUGHS: readonly Borough[] = [
 ];
 
 /**
+ * True when `value` is one of the five real boroughs (not `Citywide` or an
+ * unknown string). Used to validate a borough selection coming from the URL or
+ * a clicked map polygon before it is applied as a filter.
+ */
+export function isFiveBorough(
+  value: string | null | undefined,
+): value is Borough {
+  return (
+    typeof value === "string" &&
+    (FIVE_BOROUGHS as readonly string[]).includes(value)
+  );
+}
+
+/**
+ * Filter entries to a single borough.
+ *
+ * A `null`/`undefined` selection means "no borough filter" and returns the list
+ * unchanged. This is the pure core of the Map View's borough selection: the
+ * same rule the server applies via `/api/entries?borough=...`, expressed here
+ * so it can be unit-tested and reused client-side. It performs an exact-string
+ * borough match and never widens (e.g. a `Citywide` entry is NOT included in a
+ * specific borough's selection).
+ */
+export function filterEntriesByBorough<T extends { borough: string }>(
+  entries: T[],
+  borough: string | null | undefined,
+): T[] {
+  if (borough === null || borough === undefined) {
+    return entries;
+  }
+  return entries.filter((entry) => entry.borough === borough);
+}
+
+/**
  * Count entries per borough.
  *
  * This is a plain COUNT of listed entries — never weighted, scored, or combined
