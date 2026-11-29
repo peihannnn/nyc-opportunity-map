@@ -244,7 +244,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 
 ### Milestone 4: Public Exploration
 
-- [ ] 13. Build the Map View page with react-leaflet and OpenStreetMap
+- [x] 13. Build the Map View page with react-leaflet and OpenStreetMap
   - Add `react-leaflet` and `leaflet` dependencies; add `@types/leaflet` for TypeScript
   - Create `app/map/page.tsx` that uses `next/dynamic` with `ssr: false` to load a `MapClient` component (required to avoid Leaflet SSR hydration errors)
   - Create `components/map/MapClient.tsx` as a Client Component rendering a `MapContainer` with OpenStreetMap tiles

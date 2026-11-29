@@ -16,3 +16,6 @@ yarn.lock
 
 # Spec / tooling
 .kiro/
+
+# Generated / minified data assets
+public/borough-boundaries.geojson
