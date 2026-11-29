@@ -184,7 +184,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Dependencies:** Task 9.1
   - **Validates: Requirements 5.3**
 
-- [ ] 10. Build the Directory index page with filter UI and search
+- [x] 10. Build the Directory index page with filter UI and search
   - Create `app/directory/page.tsx` as a Next.js Server Component that reads `searchParams` for `q`, `borough`, `category`, `stage`, and `cost`; calls `getEntries` with those filters; and renders a list of Entry cards
   - Create `components/directory/FilterBar.tsx` as a Client Component that renders dropdown/select controls for Borough, Category, Stage, and Cost; on change it uses `useRouter` to push updated URL params without a full page reload
   - Create `components/directory/SearchInput.tsx` as a Client Component for the text search field

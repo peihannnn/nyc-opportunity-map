@@ -1,4 +1,4 @@
-import { and, arrayContains, eq, sql, type SQL } from "drizzle-orm";
+import { and, arrayContains, eq, max, sql, type SQL } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { entries, type Entry } from "../db/schema";
@@ -202,4 +202,26 @@ export async function getEntriesWithDb(
     .where(and(...conditions));
 
   return rows;
+}
+
+/**
+ * Return the most recent `last_verified_at` across all PUBLIC entries, or
+ * `null` when there are no public entries.
+ *
+ * This powers the "data last updated" timestamp on the directory (Requirement
+ * 9.5). It mirrors the directory's visibility rule exactly — only
+ * `hidden = false AND retired = false` rows are considered — so the displayed
+ * freshness date never reflects a hidden or retired entry. Like
+ * `getEntriesWithDb`, it takes the `db` handle as an injected parameter and
+ * performs a pure read.
+ */
+export async function getLastUpdatedWithDb(
+  db: EntriesDb,
+): Promise<Date | null> {
+  const [row] = await db
+    .select({ lastUpdated: max(entries.lastVerifiedAt) })
+    .from(entries)
+    .where(and(eq(entries.hidden, false), eq(entries.retired, false)));
+
+  return row?.lastUpdated ?? null;
 }

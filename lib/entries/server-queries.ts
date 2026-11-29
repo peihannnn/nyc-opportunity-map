@@ -3,7 +3,11 @@ import "server-only";
 import { db as appDb } from "@/lib/db";
 import type { Entry } from "@/lib/db/schema";
 
-import { getEntriesWithDb, type EntryFilters } from "./queries";
+import {
+  getEntriesWithDb,
+  getLastUpdatedWithDb,
+  type EntryFilters,
+} from "./queries";
 
 /**
  * Production entry point for the directory query layer.
@@ -22,6 +26,15 @@ import { getEntriesWithDb, type EntryFilters } from "./queries";
  */
 export async function getEntries(filters: EntryFilters): Promise<Entry[]> {
   return getEntriesWithDb(appDb, filters);
+}
+
+/**
+ * Production entry point for the "data last updated" timestamp (Requirement
+ * 9.5). Binds the protected application client to `getLastUpdatedWithDb`.
+ * Returns the newest `last_verified_at` among public entries, or `null`.
+ */
+export async function getLastUpdated(): Promise<Date | null> {
+  return getLastUpdatedWithDb(appDb);
 }
 
 export type { EntryFilters };
