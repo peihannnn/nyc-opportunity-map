@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { emptyStateMessage } from "@/lib/entries/empty-state";
 import type { EntryFilters } from "@/lib/entries/queries";
 
@@ -26,12 +28,12 @@ export function EmptyState({ filters }: { filters: EntryFilters }) {
       <p className="text-lg font-semibold text-gray-900">{title}</p>
       <p className="mt-2 max-w-md text-sm text-gray-600">{suggestion}</p>
       {anyActive ? (
-        <a
+        <Link
           href="/directory"
           className="mt-4 inline-flex items-center rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
         >
           Clear all filters
-        </a>
+        </Link>
       ) : null}
     </div>
   );

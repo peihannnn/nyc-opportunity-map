@@ -128,6 +128,14 @@ function escapeLikePattern(term: string): string {
 }
 
 /**
+ * Canonical RFC 4122 UUID shape (8-4-4-4-12 hex), case-insensitive. Used to
+ * reject a malformed `id` before it reaches the `uuid` column, where Postgres
+ * would otherwise throw a cast error.
+ */
+const UUID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
  * Fetch public directory entries matching `filters` using the provided `db`.
  *
  * The `db` handle is a REQUIRED, explicitly-injected parameter — this module
@@ -224,4 +232,43 @@ export async function getLastUpdatedWithDb(
     .where(and(eq(entries.hidden, false), eq(entries.retired, false)));
 
   return row?.lastUpdated ?? null;
+}
+
+/**
+ * Fetch a single PUBLIC entry by its `id`, or `null` if no public entry has
+ * that id.
+ *
+ * "Public" applies the same non-negotiable visibility rule as the directory:
+ * an entry that is `hidden = true` OR `retired = true` is treated as if it does
+ * not exist and yields `null`, so the detail page can return a 404 without
+ * revealing that a hidden/retired entry exists at that id. Server-side Drizzle
+ * access bypasses RLS, so this exclusion MUST live here in application code.
+ *
+ * Like the other query helpers, it takes the `db` handle as an injected
+ * parameter and performs a pure read.
+ */
+export async function getEntryByIdWithDb(
+  db: EntriesDb,
+  id: string,
+): Promise<Entry | null> {
+  // The `id` column is a Postgres `uuid`; passing a non-UUID string makes
+  // Postgres raise a cast error (a 500 at the route). A malformed id can never
+  // match a real row, so short-circuit to `null` (→ 404) before querying.
+  if (!UUID_PATTERN.test(id)) {
+    return null;
+  }
+
+  const rows = await db
+    .select()
+    .from(entries)
+    .where(
+      and(
+        eq(entries.id, id),
+        eq(entries.hidden, false),
+        eq(entries.retired, false),
+      ),
+    )
+    .limit(1);
+
+  return rows[0] ?? null;
 }

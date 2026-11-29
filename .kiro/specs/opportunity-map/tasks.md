@@ -197,10 +197,10 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Tests required:** unit tests for EmptyState component; end-to-end behavior covered by integration tests in Milestone 7
   - _Requirements: 1.1, 1.2, 1.3, 1.4, 1.6, 5.1, 5.3, 8.1, 8.5, 9.5_
 
-- [ ] 11. Build the Entry detail page with Source Record and stale-data warning
+- [x] 11. Build the Entry detail page with Source Record and stale-data warning
   - Container task: the Entry detail implementation and its property tests live in the subtasks below.
 
-  - [ ] 11.1 Implement the Entry detail page and stale-data warning
+  - [x] 11.1 Implement the Entry detail page and stale-data warning
     - Create `app/directory/[id]/page.tsx` as a Server Component that fetches a single Entry by ID using Drizzle (returns 404 if `hidden = true`, `retired = true`, or not found)
     - Render all required fields per Requirement 1.5: program name, organization name, description, eligibility notes, cost, location/service area, website URL, source organization name, source URL, and verification date
     - Render a stale-data warning banner if `now - last_verified_at >= 180 days` (Requirement 4.4)
@@ -212,7 +212,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
     - **Tests required:** unit tests for stale threshold; see also Property 4 and Property 8 tests (Tasks 11.2–11.3)
     - _Requirements: 1.5, 1.7, 4.1, 4.4, 9.1_
 
-- [ ]* 11.2 Write property test for stale and queue thresholds (Property 4)
+- [x]* 11.2 Write property test for stale and queue thresholds (Property 4)
   - **Property 4: Stale and queue thresholds are applied consistently**
   - Use fast-check to generate random `last_verified_at` timestamps and current timestamps; assert the stale-data warning fires if and only if the gap is `>= 180 days`; assert the admin queue flag fires if and only if the gap is `>= 150 days`; both computed from the same `last_verified_at` field
   - Annotate: `Feature: opportunity-map, Property 4: stale-queue-thresholds`
@@ -220,7 +220,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Dependencies:** Task 11.1
   - **Validates: Requirements 4.4, 6.5, 9.1, 9.2**
 
-- [ ]* 11.3 Write property test for Entry detail completeness (Property 8)
+- [x]* 11.3 Write property test for Entry detail completeness (Property 8)
   - **Property 8: Entry detail completeness — all required fields present**
   - Use fast-check to generate random valid Entry objects; render the Entry detail component; assert all 10 required fields are present in the output and that no field has been transformed or omitted
   - Annotate: `Feature: opportunity-map, Property 8: entry-detail-completeness`

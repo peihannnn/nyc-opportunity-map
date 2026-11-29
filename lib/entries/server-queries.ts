@@ -5,6 +5,7 @@ import type { Entry } from "@/lib/db/schema";
 
 import {
   getEntriesWithDb,
+  getEntryByIdWithDb,
   getLastUpdatedWithDb,
   type EntryFilters,
 } from "./queries";
@@ -35,6 +36,16 @@ export async function getEntries(filters: EntryFilters): Promise<Entry[]> {
  */
 export async function getLastUpdated(): Promise<Date | null> {
   return getLastUpdatedWithDb(appDb);
+}
+
+/**
+ * Production entry point for the Entry detail page (`/directory/[id]`). Binds
+ * the protected application client to `getEntryByIdWithDb`. Returns the public
+ * entry with that id, or `null` for a hidden, retired, or non-existent id so
+ * the page can render a 404.
+ */
+export async function getEntryById(id: string): Promise<Entry | null> {
+  return getEntryByIdWithDb(appDb, id);
 }
 
 export type { EntryFilters };
