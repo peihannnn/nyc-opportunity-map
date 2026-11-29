@@ -46,17 +46,18 @@ export default async function DirectoryPage({
   const resolved = await searchParams;
   const filters = parseFilters(resolved);
 
-  // Carry the validated filters onto the Map View link so switching views
-  // preserves the URL-based filter state (dropping any junk params).
-  const mapParams = new URLSearchParams();
-  if (filters.q !== undefined) mapParams.set("q", filters.q);
-  if (filters.borough !== undefined) mapParams.set("borough", filters.borough);
+  // Carry the validated filters onto the other views' links so switching
+  // views preserves the URL-based filter state (dropping any junk params).
+  const viewParams = new URLSearchParams();
+  if (filters.q !== undefined) viewParams.set("q", filters.q);
+  if (filters.borough !== undefined) viewParams.set("borough", filters.borough);
   if (filters.category !== undefined)
-    mapParams.set("category", filters.category);
-  if (filters.stage !== undefined) mapParams.set("stage", filters.stage);
-  if (filters.cost !== undefined) mapParams.set("cost", filters.cost);
-  const mapQuery = mapParams.toString();
-  const mapHref = mapQuery ? `/map?${mapQuery}` : "/map";
+    viewParams.set("category", filters.category);
+  if (filters.stage !== undefined) viewParams.set("stage", filters.stage);
+  if (filters.cost !== undefined) viewParams.set("cost", filters.cost);
+  const viewQuery = viewParams.toString();
+  const mapHref = viewQuery ? `/map?${viewQuery}` : "/map";
+  const compareHref = viewQuery ? `/comparison?${viewQuery}` : "/comparison";
 
   let entries: Entry[];
   let lastUpdated: Date | null;
@@ -87,6 +88,12 @@ export default async function DirectoryPage({
             className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
           >
             Map view
+          </Link>
+          <Link
+            href={compareHref}
+            className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            Compare boroughs
           </Link>
           <Link
             href="/data-sources"

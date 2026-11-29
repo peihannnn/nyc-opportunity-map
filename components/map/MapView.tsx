@@ -98,6 +98,9 @@ export function MapView() {
   const directoryHref = queryString
     ? `/directory?${queryString}`
     : "/directory";
+  const compareHref = queryString
+    ? `/comparison?${queryString}`
+    : "/comparison";
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -109,7 +112,7 @@ export function MapView() {
           Opportunity programs across the five New York City boroughs. Use the
           map to explore by area, or switch back to the full directory.
         </p>
-        <p className="mt-2 text-sm">
+        <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <Link
             href={directoryHref}
             className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
@@ -117,6 +120,12 @@ export function MapView() {
             {queryString
               ? "Back to the directory (keeps your filters)"
               : "Browse the full directory"}
+          </Link>
+          <Link
+            href={compareHref}
+            className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            Compare boroughs
           </Link>
         </p>
       </header>

@@ -284,8 +284,8 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - Minimum 100 iterations
   - **Validates: Requirements 2.5, 3.5**
 
-- [ ] 15. Build the Comparison View page
-  - [ ] 15.1 Implement the Comparison View table, chart, and Context Indicator panel
+- [x] 15. Build the Comparison View page
+  - [x] 15.1 Implement the Comparison View table, chart, and Context Indicator panel
     - Create `app/comparison/page.tsx` as a Server Component
     - Query the `entries` table for counts grouped by `borough × category` (non-hidden, non-retired only); render as a table (Requirement 3.1)
     - Add a Recharts `BarChart` visualizing the same Borough × Category counts; ensure bars are labeled with text values and color is not the sole encoding (Requirement 7.6)
@@ -297,7 +297,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
     - **Tests required:** unit tests for the complete-borough coverage guard; see Property 6 and Property 9 tests (Tasks 15.2, 14.2)
     - _Requirements: 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 7.6_
 
-- [ ]* 15.2 Write property test for Context Indicator complete-borough coverage (Property 6)
+- [x]* 15.2 Write property test for Context Indicator complete-borough coverage (Property 6)
   - **Property 6: Context Indicator display requires complete borough coverage**
   - Use fast-check to generate random sets of `ContextIndicator` rows with 1–5 borough coverage per `indicator_id`; assert only indicators with rows for all five boroughs are returned by the query; assert any indicator with fewer than five borough rows is entirely absent from the output
   - Annotate: `Feature: opportunity-map, Property 6: context-indicator-coverage`
