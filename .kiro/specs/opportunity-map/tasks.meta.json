@@ -143,6 +143,63 @@
         "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
         "timestamp": 1795905315462
       }
+    ],
+    "9.1 Implement the Entry query layer (filter + search)": [
+      {
+        "executionId": "529e0fdb-438d-49d3-a180-27c57e1ab7d6",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795905696939
+      },
+      {
+        "executionId": "529e0fdb-438d-49d3-a180-27c57e1ab7d6",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795906311848
+      },
+      {
+        "executionId": "76f507f4-e747-4d7c-9787-a8b4f9af0a91",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795971822099
+      },
+      {
+        "executionId": "76f507f4-e747-4d7c-9787-a8b4f9af0a91",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795973357232
+      }
+    ],
+    "9. Build the shared Entry query layer (filter + search)": [
+      {
+        "executionId": "529e0fdb-438d-49d3-a180-27c57e1ab7d6",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795906311893
+      }
+    ],
+    "9.2 Write property test for filter conjunction (Property 1)": [
+      {
+        "executionId": "529e0fdb-438d-49d3-a180-27c57e1ab7d6",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795906313233
+      }
+    ],
+    "9.3 Write property test for search result subsetting (Property 2)": [
+      {
+        "executionId": "529e0fdb-438d-49d3-a180-27c57e1ab7d6",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795906314757
+      }
+    ],
+    "9.4 Write property test for hidden/retired exclusion (Property 7)": [
+      {
+        "executionId": "529e0fdb-438d-49d3-a180-27c57e1ab7d6",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795906315570
+      }
+    ],
+    "9.5 Write property test for stateless filtering (Property 11)": [
+      {
+        "executionId": "529e0fdb-438d-49d3-a180-27c57e1ab7d6",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1795906316745
+      }
     ]
   }
 }

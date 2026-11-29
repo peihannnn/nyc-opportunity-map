@@ -19,5 +19,12 @@ export default defineConfig({
     globals: true,
     include: ["**/*.{test,property.test}.ts"],
     exclude: ["node_modules", ".next"],
+    // Integration suites (seed, entry queries) share ONE local Postgres
+    // instance. Some suites deliberately control the whole `entries` table
+    // (e.g. the seed-safety tests empty it in `beforeEach`). Running test files
+    // in parallel would let one suite wipe another's fixtures mid-run. Disable
+    // file-level parallelism so DB-touching suites execute serially and never
+    // clobber each other's rows.
+    fileParallelism: false,
   },
 });

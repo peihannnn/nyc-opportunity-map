@@ -139,10 +139,10 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 
 ### Milestone 3: Public Directory
 
-- [ ] 9. Build the shared Entry query layer (filter + search)
+- [x] 9. Build the shared Entry query layer (filter + search)
   - Container task: the query-layer implementation and its property tests live in the subtasks below.
 
-  - [ ] 9.1 Implement the Entry query layer (filter + search)
+  - [x] 9.1 Implement the Entry query layer (filter + search)
     - Create `lib/entries/queries.ts` with a `getEntries(filters: EntryFilters): Promise<Entry[]>` function that constructs a Drizzle query against the `entries` table, applying WHERE clauses for `borough`, `category`, `stage_eligibility` (a `text[]` column filtered via Postgres array containment — the selected Stage must be one of the entry's `stage_eligibility` array elements), `cost_classification`, and a case-insensitive match for `q` across `program_name`, `description`, and the `tags text[]` array (via Postgres array containment / `unnest` + ILIKE); always excludes `hidden = true` and `retired = true` rows
     - Export the `EntryFilters` type
     - Write unit tests in `lib/entries/queries.test.ts` with a Drizzle mock or test database: each filter type in isolation, all filters combined, a query that matches only via a `tags` value, empty result set, and no-filter (returns all public entries)
@@ -152,7 +152,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
     - **Tests required:** unit tests; see also Property 1, 2, 7, 11 tests (Tasks 9.2–9.5)
     - _Requirements: 1.2, 1.3, 1.4, 4.5, 6.4_
 
-- [ ]* 9.2 Write property test for filter conjunction (Property 1)
+- [x]* 9.2 Write property test for filter conjunction (Property 1)
   - **Property 1: Filter conjunction returns only matching entries**
   - Use fast-check to generate random Entry datasets and random filter combinations; assert every returned entry satisfies every active filter and no satisfying entry is absent from results
   - Annotate: `Feature: opportunity-map, Property 1: filter-conjunction`
@@ -160,7 +160,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Dependencies:** Task 9.1
   - **Validates: Requirements 1.3, 1.4**
 
-- [ ]* 9.3 Write property test for search result subsetting (Property 2)
+- [x]* 9.3 Write property test for search result subsetting (Property 2)
   - **Property 2: Search results are subsets matching query terms**
   - Use fast-check to generate random Entry datasets (including entries with populated `tags` arrays) and query strings; assert every returned entry has the query term in `program_name`, `description`, or one of its `tags` (case-insensitive); assert no matching entry — including one that matches only via a tag — is absent
   - Annotate: `Feature: opportunity-map, Property 2: search-subset`
@@ -168,7 +168,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Dependencies:** Task 9.1
   - **Validates: Requirements 1.2**
 
-- [ ]* 9.4 Write property test for hidden/retired exclusion (Property 7)
+- [x]* 9.4 Write property test for hidden/retired exclusion (Property 7)
   - **Property 7: Hidden and retired entries are excluded from all public results**
   - Use fast-check to generate random Entry datasets with mixed `hidden`/`retired` flags and random filter combinations; assert no entry with `hidden = true` or `retired = true` appears in any result from `getEntries`
   - Annotate: `Feature: opportunity-map, Property 7: hidden-retired-exclusion`
@@ -176,7 +176,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Dependencies:** Task 9.1
   - **Validates: Requirements 4.5, 6.4**
 
-- [ ]* 9.5 Write property test for stateless filtering (Property 11)
+- [x]* 9.5 Write property test for stateless filtering (Property 11)
   - **Property 11: Directory filtering produces no server-side data writes**
   - Use fast-check to generate random filter parameter sets; call `getEntries` with each set and assert zero DB writes occur (spy on the Drizzle client's mutation methods)
   - Annotate: `Feature: opportunity-map, Property 11: stateless-filtering`

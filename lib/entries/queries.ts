@@ -1,0 +1,205 @@
+import { and, arrayContains, eq, sql, type SQL } from "drizzle-orm";
+import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
+
+import { entries, type Entry } from "../db/schema";
+import type { Borough, Category, Cost, Stage } from "../seed/types";
+
+// Re-export the constrained literal types so consumers can import the public
+// filter contract and its value types from this single module.
+export type { Borough, Category, Cost, Stage };
+
+/**
+ * Minimal Drizzle database type accepted by `getEntriesWithDb`.
+ *
+ * `getEntriesWithDb` only ever issues a `select().from().where()` read, so it
+ * accepts any `PostgresJsDatabase` regardless of the schema generic it was
+ * constructed with. This keeps the function compatible with BOTH:
+ *   - the protected application client from `lib/db/index.ts`
+ *     (`drizzle(client)` — no schema generic), and
+ *   - the guard-free test/script client from `lib/db/client.ts`
+ *     (`drizzle<typeof schema>` — schema generic).
+ *
+ * The type is imported with `import type` so this module introduces NO runtime
+ * dependency on any database client module.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type EntriesDb = PostgresJsDatabase<any>;
+
+/**
+ * Public filter contract for the directory query layer.
+ *
+ * Every field is optional. An absent field means "do not filter on this
+ * dimension". This mirrors the public URL query parameters accepted by the
+ * directory page (`borough`, `category`, `stage`, `cost`, `q`) and is the
+ * single source of truth for what the directory can filter by.
+ */
+export interface EntryFilters {
+  borough?: Borough;
+  category?: Category;
+  stage?: Stage;
+  cost?: Cost;
+  /** Free-text search term matched against program name, description, tags. */
+  q?: string;
+}
+
+/**
+ * Normalize a search term: trim surrounding whitespace. An empty or
+ * whitespace-only term is treated as "no search filter" (returns `null`).
+ */
+function normalizeSearchTerm(q: string | undefined): string | null {
+  if (typeof q !== "string") {
+    return null;
+  }
+  const trimmed = q.trim();
+  return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Pure, in-memory predicate that decides whether a single `Entry` satisfies a
+ * set of filters. This is the authoritative definition of the directory's
+ * filter/search semantics; `getEntriesWithDb` builds a SQL query whose WHERE
+ * clauses mirror this logic exactly. Property tests exercise this helper
+ * heavily, and an integration cross-check asserts the SQL query returns the
+ * same set so the two implementations cannot silently diverge.
+ *
+ * Semantics (all ANDed):
+ *   - `hidden = true` OR `retired = true` entries NEVER match (non-negotiable).
+ *   - `borough`   : exact match on `entry.borough`.
+ *   - `category`  : exact match on `entry.category`.
+ *   - `cost`      : exact match on `entry.costClassification`.
+ *   - `stage`     : the selected Stage must be one of `entry.stageEligibility`.
+ *   - `q`         : case-insensitive substring of the TRIMMED term in
+ *                   `programName`, `description`, OR any element of `tags`.
+ *                   Empty/whitespace-only `q` is ignored.
+ */
+export function entryMatches(entry: Entry, filters: EntryFilters): boolean {
+  // Non-negotiable exclusion, applied regardless of any filter.
+  if (entry.hidden || entry.retired) {
+    return false;
+  }
+
+  if (filters.borough !== undefined && entry.borough !== filters.borough) {
+    return false;
+  }
+
+  if (filters.category !== undefined && entry.category !== filters.category) {
+    return false;
+  }
+
+  if (
+    filters.cost !== undefined &&
+    entry.costClassification !== filters.cost
+  ) {
+    return false;
+  }
+
+  if (filters.stage !== undefined) {
+    const stages = entry.stageEligibility ?? [];
+    if (!stages.includes(filters.stage)) {
+      return false;
+    }
+  }
+
+  const term = normalizeSearchTerm(filters.q);
+  if (term !== null) {
+    const needle = term.toLowerCase();
+    const inName = (entry.programName ?? "").toLowerCase().includes(needle);
+    const inDescription = (entry.description ?? "")
+      .toLowerCase()
+      .includes(needle);
+    const inTags = (entry.tags ?? []).some((t) =>
+      (t ?? "").toLowerCase().includes(needle),
+    );
+    if (!inName && !inDescription && !inTags) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Escape the LIKE/ILIKE metacharacters (`%`, `_`) and the escape character
+ * itself in a user-supplied search term, so the term is matched literally
+ * inside a `%term%` pattern rather than interpreted as a wildcard.
+ */
+function escapeLikePattern(term: string): string {
+  return term.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
+
+/**
+ * Fetch public directory entries matching `filters` using the provided `db`.
+ *
+ * The `db` handle is a REQUIRED, explicitly-injected parameter — this module
+ * never imports a database client itself. The protected application client
+ * (`lib/db/index.ts`) is injected via the server-only wrapper in
+ * `lib/entries/server-queries.ts`; tests and scripts inject the guard-free
+ * client from `lib/db/client.ts`. This keeps `queries.ts` free of any runtime
+ * dependency on a db module and usable from any runtime (Next.js server,
+ * `tsx`, Vitest).
+ *
+ * Builds ONE Drizzle SELECT against `entries` with every WHERE clause ANDed:
+ *   - ALWAYS requires `hidden = false AND retired = false` (non-negotiable,
+ *     applied regardless of filters). Server-side Drizzle access bypasses RLS,
+ *     so this exclusion MUST live in application code.
+ *   - `borough` / `category` / `cost`: equality on the matching column.
+ *   - `stage`: Postgres array containment — `stage_eligibility @> ARRAY[:stage]`
+ *     (the selected Stage must be an element of the entry's array).
+ *   - `q` (non-empty after trim): case-insensitive match where the term appears
+ *     in `program_name`, `description`, OR any element of `tags`. Tags are
+ *     searched via `EXISTS (SELECT 1 FROM unnest(tags) t WHERE t ILIKE :pattern)`.
+ *     An empty/whitespace-only `q` adds no search clause.
+ *
+ * Pure read: performs NO writes.
+ */
+export async function getEntriesWithDb(
+  db: EntriesDb,
+  filters: EntryFilters,
+): Promise<Entry[]> {
+  const conditions: SQL[] = [
+    // Non-negotiable: never expose hidden or retired entries publicly.
+    eq(entries.hidden, false),
+    eq(entries.retired, false),
+  ];
+
+  if (filters.borough !== undefined) {
+    conditions.push(eq(entries.borough, filters.borough));
+  }
+
+  if (filters.category !== undefined) {
+    conditions.push(eq(entries.category, filters.category));
+  }
+
+  if (filters.cost !== undefined) {
+    conditions.push(eq(entries.costClassification, filters.cost));
+  }
+
+  if (filters.stage !== undefined) {
+    // Postgres array containment: stage_eligibility @> ARRAY[:stage].
+    conditions.push(arrayContains(entries.stageEligibility, [filters.stage]));
+  }
+
+  const term = normalizeSearchTerm(filters.q);
+  if (term !== null) {
+    const pattern = `%${escapeLikePattern(term)}%`;
+    // Case-insensitive match across program_name, description, OR any tag.
+    // Tags are a text[] column, searched element-wise via unnest + ILIKE.
+    conditions.push(
+      sql`(
+        ${entries.programName} ILIKE ${pattern} ESCAPE '\\'
+        OR ${entries.description} ILIKE ${pattern} ESCAPE '\\'
+        OR EXISTS (
+          SELECT 1 FROM unnest(${entries.tags}) AS t
+          WHERE t ILIKE ${pattern} ESCAPE '\\'
+        )
+      )`,
+    );
+  }
+
+  const rows = await db
+    .select()
+    .from(entries)
+    .where(and(...conditions));
+
+  return rows;
+}
