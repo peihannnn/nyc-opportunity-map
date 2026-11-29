@@ -166,6 +166,16 @@ export function EntryDetail({ entry }: { entry: Entry }) {
             </ExternalLink>
           </Field>
         </dl>
+        <p className="mt-4 text-sm text-gray-600">
+          Learn how we source and verify this information on our{" "}
+          <Link
+            href="/data-sources"
+            className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            data sources &amp; limitations
+          </Link>{" "}
+          page.
+        </p>
       </section>
     </article>
   );

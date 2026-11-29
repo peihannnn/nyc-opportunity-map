@@ -69,6 +69,14 @@ export default async function DirectoryPage({
           Credible pathways to learning, work, and community support across the
           five NYC boroughs.
         </p>
+        <p className="mt-2 text-sm">
+          <Link
+            href="/data-sources"
+            className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            Data sources &amp; limitations
+          </Link>
+        </p>
       </header>
 
       <section

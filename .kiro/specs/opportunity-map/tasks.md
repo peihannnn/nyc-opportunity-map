@@ -228,7 +228,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Dependencies:** Task 11.1
   - **Validates: Requirements 1.5, 1.7, 4.1**
 
-- [ ] 12. Build the Data Sources and Limitations static page
+- [x] 12. Build the Data Sources and Limitations static page
   - Create `app/data-sources/page.tsx` as a fully static Server Component
   - List all primary data sources used in the seed dataset (URL, organization, date)
   - Describe the entry selection and verification methodology
