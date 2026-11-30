@@ -15,6 +15,11 @@ function baseValidRecord(): SeedRecord {
     stage_eligibility: ["High School"],
     cost_classification: "Free",
     borough: "Brooklyn",
+    application_status: "Open",
+    deadline_type: "Rolling",
+    schedule_summary: "Weekday evenings",
+    delivery_format: "Hybrid",
+    compensation_summary: "Not applicable",
     website_url: "https://techforward.example.org",
     source_org_name: "Tech Forward NYC",
     source_url: "https://techforward.example.org/about",
@@ -57,6 +62,11 @@ describe("validateSeedRecord", () => {
       "category",
       "cost_classification",
       "borough",
+      "application_status",
+      "deadline_type",
+      "schedule_summary",
+      "delivery_format",
+      "compensation_summary",
       "source_org_name",
       "website_url",
       "source_url",
@@ -100,6 +110,81 @@ describe("validateSeedRecord", () => {
         source_url: "https://x.org/source/doc?ref=1#frag",
       };
       expect(validateSeedRecord(record).valid).toBe(true);
+    });
+
+    it("accepts an https direct next-step URL and rejects non-http protocols", () => {
+      expect(
+        validateSeedRecord({
+          ...baseValidRecord(),
+          direct_next_step_url: "https://example.org/apply",
+        }).valid,
+      ).toBe(true);
+
+      const errors = expectInvalid({
+        ...baseValidRecord(),
+        direct_next_step_url: "ftp://example.org/apply",
+      });
+      expect(errors.some((e) => e.startsWith("direct_next_step_url"))).toBe(
+        true,
+      );
+    });
+  });
+
+  describe("actionable listing fields", () => {
+    it("accepts explicit not-confirmed states", () => {
+      const result = validateSeedRecord({
+        ...baseValidRecord(),
+        application_status: "Not confirmed",
+        deadline_type: "Not confirmed",
+        application_deadline: null,
+        direct_next_step_url: null,
+        schedule_summary: "Not confirmed",
+        delivery_format: "Not confirmed",
+        compensation_summary: "Not confirmed",
+      });
+      expect(result.valid).toBe(true);
+    });
+
+    it("requires a date for a fixed deadline", () => {
+      const errors = expectInvalid({
+        ...baseValidRecord(),
+        deadline_type: "Fixed date",
+        application_deadline: null,
+      });
+      expect(errors.some((e) => e.startsWith("application_deadline"))).toBe(
+        true,
+      );
+    });
+
+    it("accepts a fixed deadline with a valid ISO date", () => {
+      expect(
+        validateSeedRecord({
+          ...baseValidRecord(),
+          deadline_type: "Fixed date",
+          application_deadline: "2026-05-01",
+        }).valid,
+      ).toBe(true);
+    });
+
+    it("rejects a date for rolling or not-confirmed deadlines", () => {
+      const errors = expectInvalid({
+        ...baseValidRecord(),
+        deadline_type: "Rolling",
+        application_deadline: "2026-05-01",
+      });
+      expect(errors.some((e) => e.startsWith("application_deadline"))).toBe(
+        true,
+      );
+    });
+
+    it("rejects unknown status and format values", () => {
+      const errors = expectInvalid({
+        ...baseValidRecord(),
+        application_status: "Maybe",
+        delivery_format: "Teleportation",
+      });
+      expect(errors.some((e) => e.startsWith("application_status"))).toBe(true);
+      expect(errors.some((e) => e.startsWith("delivery_format"))).toBe(true);
     });
   });
 

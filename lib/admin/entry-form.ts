@@ -45,6 +45,13 @@ export interface EntryFormValues {
   latitude: string;
   longitude: string;
   eligibilityNotes: string;
+  applicationStatus: string;
+  deadlineType: string;
+  applicationDeadline: string;
+  directNextStepUrl: string;
+  scheduleSummary: string;
+  deliveryFormat: string;
+  compensationSummary: string;
   tags: string[];
   websiteUrl: string;
   sourceOrgName: string;
@@ -65,6 +72,13 @@ export const ENTRY_FORM_FIELDS = [
   "latitude",
   "longitude",
   "eligibilityNotes",
+  "applicationStatus",
+  "deadlineType",
+  "applicationDeadline",
+  "directNextStepUrl",
+  "scheduleSummary",
+  "deliveryFormat",
+  "compensationSummary",
   "tags",
   "websiteUrl",
   "sourceOrgName",
@@ -91,6 +105,13 @@ export function emptyEntryFormValues(): EntryFormValues {
     latitude: "",
     longitude: "",
     eligibilityNotes: "",
+    applicationStatus: "Not confirmed",
+    deadlineType: "Not confirmed",
+    applicationDeadline: "",
+    directNextStepUrl: "",
+    scheduleSummary: "Not confirmed",
+    deliveryFormat: "Not confirmed",
+    compensationSummary: "Not confirmed",
     tags: [],
     websiteUrl: "",
     sourceOrgName: "",
@@ -118,6 +139,13 @@ export function entryToFormValues(entry: Entry): EntryFormValues {
     latitude: entry.latitude === null ? "" : String(entry.latitude),
     longitude: entry.longitude === null ? "" : String(entry.longitude),
     eligibilityNotes: entry.eligibilityNotes ?? "",
+    applicationStatus: entry.applicationStatus,
+    deadlineType: entry.deadlineType,
+    applicationDeadline: toDateInputValue(entry.applicationDeadline),
+    directNextStepUrl: entry.directNextStepUrl ?? "",
+    scheduleSummary: entry.scheduleSummary,
+    deliveryFormat: entry.deliveryFormat,
+    compensationSummary: entry.compensationSummary,
     tags: entry.tags ?? [],
     websiteUrl: entry.websiteUrl ?? "",
     sourceOrgName: entry.sourceOrgName ?? "",
@@ -163,6 +191,13 @@ export function buildCandidateRecord(values: EntryFormValues): unknown {
     latitude: parseOptionalNumber(values.latitude),
     longitude: parseOptionalNumber(values.longitude),
     eligibility_notes: blankToNull(values.eligibilityNotes),
+    application_status: values.applicationStatus,
+    deadline_type: values.deadlineType,
+    application_deadline: blankToNull(values.applicationDeadline),
+    direct_next_step_url: blankToNull(values.directNextStepUrl),
+    schedule_summary: values.scheduleSummary,
+    delivery_format: values.deliveryFormat,
+    compensation_summary: values.compensationSummary,
     website_url: values.websiteUrl,
     source_org_name: values.sourceOrgName,
     source_url: values.sourceUrl,
@@ -233,6 +268,13 @@ const SNAKE_TO_FORM_FIELD: Record<string, EntryFormField> = {
   latitude: "latitude",
   longitude: "longitude",
   eligibility_notes: "eligibilityNotes",
+  application_status: "applicationStatus",
+  deadline_type: "deadlineType",
+  application_deadline: "applicationDeadline",
+  direct_next_step_url: "directNextStepUrl",
+  schedule_summary: "scheduleSummary",
+  delivery_format: "deliveryFormat",
+  compensation_summary: "compensationSummary",
   website_url: "websiteUrl",
   source_org_name: "sourceOrgName",
   source_url: "sourceUrl",

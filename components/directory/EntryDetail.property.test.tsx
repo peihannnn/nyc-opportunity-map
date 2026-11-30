@@ -61,6 +61,24 @@ const entryArb: fc.Arbitrary<Entry> = fc.record({
     nil: null,
   }),
   eligibilityNotes: fc.option(safeText(1), { nil: null }),
+  applicationStatus: fc.constantFrom(
+    "Open",
+    "Rolling",
+    "Upcoming",
+    "Closed",
+    "Not confirmed",
+  ),
+  deadlineType: fc.constant("Not confirmed"),
+  applicationDeadline: fc.constant(null),
+  directNextStepUrl: fc.option(fc.webUrl(), { nil: null }),
+  scheduleSummary: safeText(1),
+  deliveryFormat: fc.constantFrom(
+    "In person",
+    "Hybrid",
+    "Remote",
+    "Not confirmed",
+  ),
+  compensationSummary: safeText(1),
   websiteUrl: fc.webUrl(),
   sourceOrgName: safeText(1),
   sourceUrl: fc.webUrl(),
@@ -132,6 +150,16 @@ describe("Property 8: entry detail renders every required field", () => {
         // 10. verification date (both machine and human readable)
         expect(html).toContain(entry.lastVerifiedAt.toISOString());
         expect(html).toContain(formattedDate(entry.lastVerifiedAt));
+
+        expect(html).toContain(entry.applicationStatus);
+        expect(html).toContain(entry.scheduleSummary);
+        expect(html).toContain(entry.deliveryFormat);
+        expect(html).toContain(entry.compensationSummary);
+        if (entry.directNextStepUrl) {
+          expect(html).toContain(htmlEscape(entry.directNextStepUrl));
+        } else {
+          expect(html).toContain("Direct next step: Not confirmed");
+        }
 
         // Eligibility notes, when present, appear verbatim (not paraphrased).
         if (entry.eligibilityNotes) {

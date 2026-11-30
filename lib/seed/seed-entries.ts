@@ -125,6 +125,15 @@ export function mapSeedRecordToEntry(record: SeedRecord): NewEntry {
     latitude: nullish(record.latitude),
     longitude: nullish(record.longitude),
     eligibilityNotes: nullish(record.eligibility_notes),
+    applicationStatus: record.application_status,
+    deadlineType: record.deadline_type,
+    applicationDeadline: record.application_deadline
+      ? new Date(record.application_deadline)
+      : null,
+    directNextStepUrl: nullish(record.direct_next_step_url),
+    scheduleSummary: record.schedule_summary,
+    deliveryFormat: record.delivery_format,
+    compensationSummary: record.compensation_summary,
     websiteUrl: record.website_url,
     sourceOrgName: record.source_org_name,
     sourceUrl: record.source_url,

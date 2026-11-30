@@ -4,11 +4,7 @@ import { inArray } from "drizzle-orm";
 
 import { createDbClient } from "../db/client";
 import { entries, type Entry, type NewEntry } from "../db/schema";
-import {
-  entryMatches,
-  getEntriesWithDb,
-  type EntryFilters,
-} from "./queries";
+import { entryMatches, getEntriesWithDb, type EntryFilters } from "./queries";
 import { BOROUGHS, CATEGORIES, COSTS, STAGES } from "../seed/types";
 
 /**
@@ -93,6 +89,13 @@ function makeEntry(parts: {
     latitude: null,
     longitude: null,
     eligibilityNotes: null,
+    applicationStatus: "Not confirmed",
+    deadlineType: "Not confirmed",
+    applicationDeadline: null,
+    directNextStepUrl: null,
+    scheduleSummary: "Not confirmed",
+    deliveryFormat: "Not confirmed",
+    compensationSummary: "Not confirmed",
     websiteUrl: "https://example.org/gen",
     sourceOrgName: "Gen Org",
     sourceUrl: "https://example.org/gen/source",
@@ -125,9 +128,7 @@ const entryPartsArb = fc.record({
 
 const datasetArb = fc
   .array(entryPartsArb, { minLength: 0, maxLength: 12 })
-  .map((arr) =>
-    arr.map((parts, i) => makeEntry({ idSeed: i, ...parts })),
-  );
+  .map((arr) => arr.map((parts, i) => makeEntry({ idSeed: i, ...parts })));
 
 /** Arbitrary filter set; every field optional (undefined = not filtering). */
 const filtersArb: fc.Arbitrary<EntryFilters> = fc.record(
@@ -214,7 +215,10 @@ describe("Feature: opportunity-map, Property 2: search-subset", () => {
   // Validates: Requirements 1.2
   it("every returned entry contains the term in name/description/tags; no match absent; tag-only matches included", () => {
     // Bias q toward words that occur in the dataset to exercise real matches.
-    const nonEmptyQArb = fc.oneof(wordArb, fc.string({ minLength: 1, maxLength: 6 }));
+    const nonEmptyQArb = fc.oneof(
+      wordArb,
+      fc.string({ minLength: 1, maxLength: 6 }),
+    );
     fc.assert(
       fc.property(datasetArb, nonEmptyQArb, (dataset, q) => {
         const filters: EntryFilters = { q };
@@ -267,8 +271,7 @@ describe("Feature: opportunity-map, Property 2: search-subset", () => {
         });
         // Guard: ensure the word truly isn't in name/description.
         fc.pre(
-          !e.programName.includes(tagWord) &&
-            !e.description.includes(tagWord),
+          !e.programName.includes(tagWord) && !e.description.includes(tagWord),
         );
         expect(entryMatches(e, { q: tagWord })).toBe(true);
         expect(entryMatches(e, { q: tagWord.toUpperCase() })).toBe(true);
@@ -365,7 +368,9 @@ describe("integration cross-check: SQL getEntries === entryMatches over the same
     // other suite. Insert a hand-picked dataset covering hidden/retired, tags,
     // every filter dimension, and tag-only matches.
     const MARKER = "QUERY_PROP_XCHECK";
-    const base = (over: Partial<NewEntry> & { programName: string }): NewEntry => ({
+    const base = (
+      over: Partial<NewEntry> & { programName: string },
+    ): NewEntry => ({
       programName: over.programName,
       organizationName: "XCheck Org",
       description: over.description ?? "plain description",
@@ -387,7 +392,11 @@ describe("integration cross-check: SQL getEntries === entryMatches over the same
     });
 
     const dataset: NewEntry[] = [
-      base({ programName: "coding one", borough: "Manhattan", tags: ["robotics"] }),
+      base({
+        programName: "coding one",
+        borough: "Manhattan",
+        tags: ["robotics"],
+      }),
       base({
         programName: "mentorship two",
         description: "career MENTORSHIP",
@@ -418,10 +427,7 @@ describe("integration cross-check: SQL getEntries === entryMatches over the same
       }),
     ];
 
-    const inserted = await db
-      .insert(entries)
-      .values(dataset)
-      .returning();
+    const inserted = await db.insert(entries).values(dataset).returning();
     const insertedIds = inserted.map((r) => r.id);
 
     try {

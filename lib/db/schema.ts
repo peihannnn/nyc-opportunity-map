@@ -42,6 +42,19 @@ export const entries = pgTable("entries", {
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   eligibilityNotes: text("eligibility_notes"),
+  applicationStatus: text("application_status")
+    .notNull()
+    .default("Not confirmed"),
+  deadlineType: text("deadline_type").notNull().default("Not confirmed"),
+  applicationDeadline: timestamp("application_deadline", {
+    withTimezone: true,
+  }),
+  directNextStepUrl: text("direct_next_step_url"),
+  scheduleSummary: text("schedule_summary").notNull().default("Not confirmed"),
+  deliveryFormat: text("delivery_format").notNull().default("Not confirmed"),
+  compensationSummary: text("compensation_summary")
+    .notNull()
+    .default("Not confirmed"),
   websiteUrl: text("website_url").notNull(),
   sourceOrgName: text("source_org_name").notNull(),
   sourceUrl: text("source_url").notNull(),

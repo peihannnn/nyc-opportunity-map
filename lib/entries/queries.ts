@@ -1,4 +1,4 @@
-import { and, arrayContains, eq, max, sql, type SQL } from "drizzle-orm";
+import { and, arrayContains, eq, max, ne, sql, type SQL } from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import { entries, type Entry } from "../db/schema";
@@ -63,7 +63,7 @@ function normalizeSearchTerm(q: string | undefined): string | null {
  * same set so the two implementations cannot silently diverge.
  *
  * Semantics (all ANDed):
- *   - `hidden = true` OR `retired = true` entries NEVER match (non-negotiable).
+ *   - Hidden, retired, or closed entries NEVER match the default directory.
  *   - `borough`   : exact match on `entry.borough`.
  *   - `category`  : exact match on `entry.category`.
  *   - `cost`      : exact match on `entry.costClassification`.
@@ -74,7 +74,7 @@ function normalizeSearchTerm(q: string | undefined): string | null {
  */
 export function entryMatches(entry: Entry, filters: EntryFilters): boolean {
   // Non-negotiable exclusion, applied regardless of any filter.
-  if (entry.hidden || entry.retired) {
+  if (entry.hidden || entry.retired || entry.applicationStatus === "Closed") {
     return false;
   }
 
@@ -86,10 +86,7 @@ export function entryMatches(entry: Entry, filters: EntryFilters): boolean {
     return false;
   }
 
-  if (
-    filters.cost !== undefined &&
-    entry.costClassification !== filters.cost
-  ) {
+  if (filters.cost !== undefined && entry.costClassification !== filters.cost) {
     return false;
   }
 
@@ -147,9 +144,10 @@ const UUID_PATTERN =
  * `tsx`, Vitest).
  *
  * Builds ONE Drizzle SELECT against `entries` with every WHERE clause ANDed:
- *   - ALWAYS requires `hidden = false AND retired = false` (non-negotiable,
- *     applied regardless of filters). Server-side Drizzle access bypasses RLS,
- *     so this exclusion MUST live in application code.
+ *   - ALWAYS requires `hidden = false`, `retired = false`, and an application
+ *     status other than `Closed` (non-negotiable, applied regardless of
+ *     filters). Server-side Drizzle access bypasses RLS, so this exclusion MUST
+ *     live in application code.
  *   - `borough` / `category` / `cost`: equality on the matching column.
  *   - `stage`: Postgres array containment — `stage_eligibility @> ARRAY[:stage]`
  *     (the selected Stage must be an element of the entry's array).
@@ -165,9 +163,10 @@ export async function getEntriesWithDb(
   filters: EntryFilters,
 ): Promise<Entry[]> {
   const conditions: SQL[] = [
-    // Non-negotiable: never expose hidden or retired entries publicly.
+    // Non-negotiable for default discovery: omit hidden, retired, and closed.
     eq(entries.hidden, false),
     eq(entries.retired, false),
+    ne(entries.applicationStatus, "Closed"),
   ];
 
   if (filters.borough !== undefined) {
@@ -219,7 +218,9 @@ export async function getEntriesWithDb(
  * This powers the "data last updated" timestamp on the directory (Requirement
  * 9.5). It mirrors the directory's visibility rule exactly — only
  * `hidden = false AND retired = false` rows are considered — so the displayed
- * freshness date never reflects a hidden or retired entry. Like
+ * `hidden = false AND retired = false AND application_status != Closed` rows
+ * are considered, so the displayed freshness date mirrors the default
+ * directory rather than reflecting a hidden, retired, or closed entry. Like
  * `getEntriesWithDb`, it takes the `db` handle as an injected parameter and
  * performs a pure read.
  */
@@ -229,7 +230,13 @@ export async function getLastUpdatedWithDb(
   const [row] = await db
     .select({ lastUpdated: max(entries.lastVerifiedAt) })
     .from(entries)
-    .where(and(eq(entries.hidden, false), eq(entries.retired, false)));
+    .where(
+      and(
+        eq(entries.hidden, false),
+        eq(entries.retired, false),
+        ne(entries.applicationStatus, "Closed"),
+      ),
+    );
 
   return row?.lastUpdated ?? null;
 }

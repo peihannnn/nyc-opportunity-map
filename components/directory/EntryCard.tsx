@@ -1,6 +1,12 @@
 import Link from "next/link";
 
 import type { Entry } from "@/lib/db/schema";
+import {
+  applicationStatusClass,
+  formatDeadline,
+} from "@/lib/entries/actionable";
+
+import { ExternalLink } from "./ExternalLink";
 
 /**
  * Card summary for a single directory Entry.
@@ -27,10 +33,7 @@ export function EntryCard({ entry }: { entry: Entry }) {
 
   return (
     <li className="h-full list-none">
-      <Link
-        href={`/directory/${entry.id}`}
-        className="flex h-full flex-col rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition hover:border-gray-300 hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-      >
+      <article className="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-gray-300 hover:shadow-md">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-900">
             {entry.category}
@@ -40,10 +43,20 @@ export function EntryCard({ entry }: { entry: Entry }) {
           >
             {entry.costClassification}
           </span>
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${applicationStatusClass(entry.applicationStatus)}`}
+          >
+            {entry.applicationStatus}
+          </span>
         </div>
 
         <h2 className="text-lg font-semibold leading-snug text-gray-900">
-          {entry.programName}
+          <Link
+            href={`/directory/${entry.id}`}
+            className="rounded-sm hover:text-blue-800 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            {entry.programName}
+          </Link>
         </h2>
         <p className="mt-0.5 text-sm text-gray-600">{entry.organizationName}</p>
 
@@ -51,7 +64,7 @@ export function EntryCard({ entry }: { entry: Entry }) {
           {entry.description}
         </p>
 
-        <div className="mt-auto pt-3">
+        <div className="mt-4 grid gap-2 border-t border-slate-100 pt-4 text-sm text-slate-700">
           <p className="flex items-center gap-1 text-sm font-medium text-gray-800">
             <span aria-hidden="true">📍</span>
             <span>
@@ -59,6 +72,14 @@ export function EntryCard({ entry }: { entry: Entry }) {
               {location}
             </span>
           </p>
+
+          <DecisionFact label="Format" value={entry.deliveryFormat} />
+          <DecisionFact label="Deadline" value={formatDeadline(entry)} />
+          <DecisionFact label="Schedule" value={entry.scheduleSummary} />
+          <DecisionFact
+            label="Pay or stipend"
+            value={entry.compensationSummary}
+          />
 
           {entry.tags && entry.tags.length > 0 ? (
             <ul className="mt-2 flex flex-wrap gap-1.5">
@@ -73,7 +94,36 @@ export function EntryCard({ entry }: { entry: Entry }) {
             </ul>
           ) : null}
         </div>
-      </Link>
+
+        <div className="mt-auto flex flex-col gap-2 pt-5 sm:flex-row">
+          <Link
+            href={`/directory/${entry.id}`}
+            className="inline-flex min-h-11 items-center justify-center rounded-md border border-blue-200 px-3 text-sm font-semibold text-blue-800 hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            View details
+          </Link>
+          {entry.directNextStepUrl ? (
+            <ExternalLink
+              href={entry.directNextStepUrl}
+              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-md bg-blue-700 px-3 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              Apply or enroll
+            </ExternalLink>
+          ) : (
+            <span className="inline-flex min-h-11 items-center justify-center rounded-md bg-slate-100 px-3 text-sm font-semibold text-slate-600">
+              Next step not confirmed
+            </span>
+          )}
+        </div>
+      </article>
     </li>
+  );
+}
+
+function DecisionFact({ label, value }: { label: string; value: string }) {
+  return (
+    <p>
+      <span className="font-medium text-slate-900">{label}:</span> {value}
+    </p>
   );
 }

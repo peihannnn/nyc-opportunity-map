@@ -39,9 +39,7 @@ const { db, client } = createDbClient();
 
 /** Count current rows in `entries`. */
 async function countEntries(): Promise<number> {
-  const rows = await db
-    .select({ c: sql<number>`count(*)::int` })
-    .from(entries);
+  const rows = await db.select({ c: sql<number>`count(*)::int` }).from(entries);
   return rows[0]?.c ?? 0;
 }
 
@@ -68,6 +66,11 @@ function markerRecord(suffix: string): SeedRecord {
     stage_eligibility: ["High School"],
     cost_classification: "Free",
     borough: "Brooklyn",
+    application_status: "Open",
+    deadline_type: "Rolling",
+    schedule_summary: "Weekday evenings",
+    delivery_format: "Hybrid",
+    compensation_summary: "Not applicable",
     website_url: `https://example.org/seed-test/${suffix}`,
     source_org_name: "Seed Test Org",
     source_url: `https://example.org/seed-test/${suffix}/source`,
@@ -122,9 +125,9 @@ describe("seedEntries — safety: invalid input writes zero rows", () => {
       i === 0 ? { ...r, category: "Not A Category" } : r,
     );
 
-    await expect(
-      seedEntries(corrupted, { db }),
-    ).rejects.toBeInstanceOf(SeedValidationError);
+    await expect(seedEntries(corrupted, { db })).rejects.toBeInstanceOf(
+      SeedValidationError,
+    );
 
     expect(await countEntries()).toBe(0);
   });
@@ -180,10 +183,10 @@ describe("seedEntries — safety: default mode preserves existing rows and refus
 describe("seedEntries — safety: explicit --replace performs an atomic replace", () => {
   it("replaces pre-existing rows with exactly the 10 dev records", async () => {
     // Pre-populate with marker rows that must all disappear.
-    await seedEntries(
-      [markerRecord("old-1"), markerRecord("old-2")],
-      { db, replace: true },
-    );
+    await seedEntries([markerRecord("old-1"), markerRecord("old-2")], {
+      db,
+      replace: true,
+    });
     const oldIds = await allEntryIds();
     expect(oldIds.length).toBe(2);
 
@@ -213,10 +216,10 @@ describe("seedEntries — safety: explicit --replace performs an atomic replace"
 
   it("is atomic on invalid input: an invalid record under --replace deletes nothing", async () => {
     // Pre-populate; these rows must remain because validation fails first.
-    await seedEntries(
-      [markerRecord("intact-1"), markerRecord("intact-2")],
-      { db, replace: true },
-    );
+    await seedEntries([markerRecord("intact-1"), markerRecord("intact-2")], {
+      db,
+      replace: true,
+    });
     const before = await allEntryIds();
     expect(before.length).toBe(2);
 

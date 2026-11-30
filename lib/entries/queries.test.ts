@@ -24,7 +24,9 @@ const { db, client } = createDbClient();
 const MARKER = "QUERYTEST_MARKER";
 
 /** Build a fixture row with sensible defaults overridden by `overrides`. */
-function fixture(overrides: Partial<NewEntry> & { programName: string }): NewEntry {
+function fixture(
+  overrides: Partial<NewEntry> & { programName: string },
+): NewEntry {
   return {
     programName: overrides.programName,
     organizationName: overrides.organizationName ?? "Fixture Org",
@@ -38,10 +40,12 @@ function fixture(overrides: Partial<NewEntry> & { programName: string }): NewEnt
     latitude: overrides.latitude ?? null,
     longitude: overrides.longitude ?? null,
     eligibilityNotes: overrides.eligibilityNotes ?? null,
+    applicationStatus: overrides.applicationStatus ?? "Not confirmed",
     websiteUrl: overrides.websiteUrl ?? "https://example.org/fixture",
     sourceOrgName: MARKER,
     sourceUrl: overrides.sourceUrl ?? "https://example.org/fixture/source",
-    lastVerifiedAt: overrides.lastVerifiedAt ?? new Date("2026-01-15T00:00:00Z"),
+    lastVerifiedAt:
+      overrides.lastVerifiedAt ?? new Date("2026-01-15T00:00:00Z"),
     hidden: overrides.hidden ?? false,
     retired: overrides.retired ?? false,
   };
@@ -110,6 +114,13 @@ const FIXTURES = {
     stageEligibility: ["High School"],
     tags: ["robotics"],
     retired: true,
+  }),
+  closed: fixture({
+    programName: "Eta Closed Program",
+    description: "A closed opportunity that should not appear by default.",
+    category: "Career-Readiness Programs",
+    borough: "Brooklyn",
+    applicationStatus: "Closed",
   }),
 } as const;
 
@@ -254,5 +265,6 @@ describe("getEntries — hidden/retired exclusion", () => {
     const result = await queryFixtureIds({});
     expect(result).not.toContain(ids.hidden);
     expect(result).not.toContain(ids.retired);
+    expect(result).not.toContain(ids.closed);
   });
 });

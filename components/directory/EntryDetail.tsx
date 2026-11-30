@@ -1,6 +1,10 @@
 import Link from "next/link";
 
 import type { Entry } from "@/lib/db/schema";
+import {
+  applicationStatusClass,
+  formatDeadline,
+} from "@/lib/entries/actionable";
 import { isStale } from "@/lib/entries/stale";
 
 import { ExternalLink } from "./ExternalLink";
@@ -79,12 +83,59 @@ export function EntryDetail({ entry }: { entry: Entry }) {
           <span className="inline-flex items-center rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-medium text-slate-900">
             {entry.costClassification}
           </span>
+          <span
+            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${applicationStatusClass(entry.applicationStatus)}`}
+          >
+            {entry.applicationStatus}
+          </span>
         </div>
         <h1 className="text-2xl font-bold tracking-tight text-gray-900 sm:text-3xl">
           {entry.programName}
         </h1>
         <p className="mt-1 text-lg text-gray-700">{entry.organizationName}</p>
       </header>
+
+      <section
+        aria-labelledby="next-step-heading"
+        className="mb-8 rounded-xl border border-blue-200 bg-blue-50 p-5"
+      >
+        <h2
+          id="next-step-heading"
+          className="text-lg font-semibold text-slate-950"
+        >
+          Application and commitment
+        </h2>
+        <dl className="mt-4 grid grid-cols-1 gap-5 sm:grid-cols-2">
+          <Field label="Application status">{entry.applicationStatus}</Field>
+          <Field label="Deadline">{formatDeadline(entry)}</Field>
+          <Field label="Schedule or time commitment">
+            {entry.scheduleSummary}
+          </Field>
+          <Field label="Format">{entry.deliveryFormat}</Field>
+          <Field label="Pay or stipend">{entry.compensationSummary}</Field>
+        </dl>
+
+        <div className="mt-5 border-t border-blue-200 pt-5">
+          {entry.directNextStepUrl ? (
+            <ExternalLink
+              href={entry.directNextStepUrl}
+              className="inline-flex min-h-12 items-center justify-center gap-1 rounded-lg bg-blue-700 px-5 py-3 font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+            >
+              Apply or enroll on the official site
+            </ExternalLink>
+          ) : (
+            <div>
+              <p className="font-semibold text-slate-900">
+                Direct next step: Not confirmed
+              </p>
+              <p className="mt-1 text-sm leading-6 text-slate-700">
+                Review the official program page for the latest application or
+                enrollment instructions.
+              </p>
+            </div>
+          )}
+        </div>
+      </section>
 
       <section aria-label="Program description" className="mb-8">
         <h2 className="sr-only">Description</h2>

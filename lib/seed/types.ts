@@ -19,21 +19,22 @@ export type Category =
 
 /** Allowed life/career stages an Entry may serve. */
 export type Stage =
-  | "High School"
-  | "College Student"
-  | "Recent Graduate / Early Career";
+  "High School" | "College Student" | "Recent Graduate / Early Career";
 
 /** Allowed cost classifications. */
 export type Cost = "Free" | "Low-Cost" | "Paid";
 
+export type ApplicationStatus =
+  "Open" | "Rolling" | "Upcoming" | "Closed" | "Not confirmed";
+
+export type DeadlineType = "Fixed date" | "Rolling" | "Not confirmed";
+
+export type DeliveryFormat =
+  "In person" | "Hybrid" | "Remote" | "Not confirmed";
+
 /** Allowed borough / service-area values. */
 export type Borough =
-  | "Manhattan"
-  | "Brooklyn"
-  | "Queens"
-  | "Bronx"
-  | "Staten Island"
-  | "Citywide";
+  "Manhattan" | "Brooklyn" | "Queens" | "Bronx" | "Staten Island" | "Citywide";
 
 /**
  * The complete list of allowed values for each constrained field. These are
@@ -56,6 +57,27 @@ export const STAGES: readonly Stage[] = [
 ] as const;
 
 export const COSTS: readonly Cost[] = ["Free", "Low-Cost", "Paid"] as const;
+
+export const APPLICATION_STATUSES: readonly ApplicationStatus[] = [
+  "Open",
+  "Rolling",
+  "Upcoming",
+  "Closed",
+  "Not confirmed",
+] as const;
+
+export const DEADLINE_TYPES: readonly DeadlineType[] = [
+  "Fixed date",
+  "Rolling",
+  "Not confirmed",
+] as const;
+
+export const DELIVERY_FORMATS: readonly DeliveryFormat[] = [
+  "In person",
+  "Hybrid",
+  "Remote",
+  "Not confirmed",
+] as const;
 
 export const BOROUGHS: readonly Borough[] = [
   "Manhattan",
@@ -88,6 +110,13 @@ export interface SeedRecord {
   latitude?: number | null;
   longitude?: number | null;
   eligibility_notes?: string | null;
+  application_status: ApplicationStatus;
+  deadline_type: DeadlineType;
+  application_deadline?: string | null;
+  direct_next_step_url?: string | null;
+  schedule_summary: string;
+  delivery_format: DeliveryFormat;
+  compensation_summary: string;
   /** Syntactically valid URL (WHATWG `URL` constructor). */
   website_url: string;
   source_org_name: string;

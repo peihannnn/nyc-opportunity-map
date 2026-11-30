@@ -1,5 +1,12 @@
 # Implementation Plan: Opportunity Map
 
+> **Re-baselining required:** The V1 PRD was rewritten around one primary user
+> and a paid-work/free-training find–compare–apply task. This task list documents
+> the current implementation baseline and its legacy requirement references; it
+> is not the new V1 priority order. Update this plan from the authoritative
+> product contract and engineering acceptance criteria in `requirements.md` and
+> `design.md` before changing application code.
+
 ## Overview
 
 Convert the Opportunity Map design into discrete, independently testable coding tasks organized across seven milestones: project foundation, seed data pipeline, public directory, public exploration, curator workflow, reliability, and quality/release. Each task builds on its predecessors and ends with the system in a working, integrated state. No task produces hanging code outside the application graph.

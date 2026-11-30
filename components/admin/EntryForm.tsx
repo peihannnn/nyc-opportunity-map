@@ -2,7 +2,15 @@
 
 import { useActionState, useId, useState } from "react";
 
-import { BOROUGHS, CATEGORIES, COSTS, STAGES } from "@/lib/seed/types";
+import {
+  APPLICATION_STATUSES,
+  BOROUGHS,
+  CATEGORIES,
+  COSTS,
+  DEADLINE_TYPES,
+  DELIVERY_FORMATS,
+  STAGES,
+} from "@/lib/seed/types";
 import type { Entry } from "@/lib/db/schema";
 import {
   emptyEntryFormValues,
@@ -303,6 +311,106 @@ export function EntryForm({ action, initialEntry }: EntryFormProps) {
         error={errors.eligibilityNotes}
         onChange={(v) => set("eligibilityNotes", v)}
       />
+
+      <section className="space-y-5 rounded-lg border border-blue-200 bg-blue-50/50 p-5">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-950">
+            Application and commitment
+          </h2>
+          <p className="mt-1 text-sm text-gray-600">
+            Use “Not confirmed” when the provider has not published a fact.
+            Never infer a deadline, schedule, format, or payment amount.
+          </p>
+        </div>
+
+        <SelectField
+          id={fieldId("applicationStatus")}
+          errorId={errorId("applicationStatus")}
+          label="Application status"
+          name="applicationStatus"
+          value={values.applicationStatus}
+          options={APPLICATION_STATUSES}
+          error={errors.applicationStatus}
+          onChange={(v) => set("applicationStatus", v)}
+          required
+        />
+
+        <SelectField
+          id={fieldId("deadlineType")}
+          errorId={errorId("deadlineType")}
+          label="Deadline status"
+          name="deadlineType"
+          value={values.deadlineType}
+          options={DEADLINE_TYPES}
+          error={errors.deadlineType}
+          onChange={(v) => {
+            set("deadlineType", v);
+            if (v !== "Fixed date") set("applicationDeadline", "");
+          }}
+          required
+        />
+
+        {values.deadlineType === "Fixed date" ? (
+          <TextField
+            id={fieldId("applicationDeadline")}
+            errorId={errorId("applicationDeadline")}
+            label="Application deadline"
+            name="applicationDeadline"
+            type="date"
+            value={values.applicationDeadline}
+            error={errors.applicationDeadline}
+            onChange={(v) => set("applicationDeadline", v)}
+            required
+          />
+        ) : (
+          <input type="hidden" name="applicationDeadline" value="" />
+        )}
+
+        <TextField
+          id={fieldId("directNextStepUrl")}
+          errorId={errorId("directNextStepUrl")}
+          label="Direct application or enrollment URL (optional)"
+          name="directNextStepUrl"
+          type="url"
+          value={values.directNextStepUrl}
+          error={errors.directNextStepUrl}
+          onChange={(v) => set("directNextStepUrl", v)}
+        />
+
+        <TextAreaField
+          id={fieldId("scheduleSummary")}
+          errorId={errorId("scheduleSummary")}
+          label="Schedule or time commitment"
+          name="scheduleSummary"
+          value={values.scheduleSummary}
+          error={errors.scheduleSummary}
+          onChange={(v) => set("scheduleSummary", v)}
+          required
+        />
+
+        <SelectField
+          id={fieldId("deliveryFormat")}
+          errorId={errorId("deliveryFormat")}
+          label="Delivery format"
+          name="deliveryFormat"
+          value={values.deliveryFormat}
+          options={DELIVERY_FORMATS}
+          error={errors.deliveryFormat}
+          onChange={(v) => set("deliveryFormat", v)}
+          required
+        />
+
+        <TextField
+          id={fieldId("compensationSummary")}
+          errorId={errorId("compensationSummary")}
+          label="Pay or stipend"
+          name="compensationSummary"
+          value={values.compensationSummary}
+          error={errors.compensationSummary}
+          onChange={(v) => set("compensationSummary", v)}
+          required
+        />
+      </section>
 
       <TagsField
         id={fieldId("tags")}

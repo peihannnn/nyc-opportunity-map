@@ -2,7 +2,11 @@
 
 ## Overview
 
-Opportunity Map is a public web application that helps NYC students and early-career people discover credible pathways to learning, work, and community support. The V1 scope covers the five NYC boroughs only.
+Opportunity Map is a public web application for NYC residents ages 16–24 who
+are seeking paid work or free career training. The launch-critical V1 experience
+helps that user find credible options, compare practical requirements, and reach
+an official application or enrollment step. The V1 geography covers the five
+NYC boroughs only.
 
 The application has two distinct user surfaces:
 - **Public site** — a browsable, searchable directory with a Map View and Comparison View, accessible to anyone with no account required.
@@ -32,6 +36,253 @@ The application has two distinct user surfaces:
 **Admin interface as a Next.js route group.** The `/admin` route group uses Next.js middleware to enforce session authentication. This keeps the admin code in the same codebase without coupling it to the public site's rendering logic.
 
 **Health checks as a cron-triggered API route.** A `GET /api/health-check` route is called weekly by Vercel Cron. It processes entries in batches, applies the nuanced status logic (hide only on 404/410 after retry; queue-only for all other failures), and writes results to the database. This requires no external service.
+
+---
+
+## V1 Product Contract — Engineering Acceptance Criteria
+
+This section is the engineering counterpart to the rewritten V1 PRD in
+`requirements.md`. It is authoritative for the next implementation phase. The
+existing architecture below documents the current application; where it
+conflicts with this section, this section describes the required V1 change.
+
+No application code was changed as part of the PRD rewrite. The task plan must
+be re-baselined against this contract before implementation begins.
+
+### Primary flow contract
+
+The launch-critical public flow is:
+
+```text
+Choose paid work or free training
+  -> search/filter actionable listings
+    -> scan decision facts
+      -> open a listing
+        -> compare practical requirements
+          -> open the official application/enrollment URL
+```
+
+- The landing page SHALL make paid work and free career training the two primary
+  starting choices.
+- The Directory SHALL accept URL-backed filters for opportunity type, age,
+  service area, delivery format, and application status. Filtering SHALL remain
+  read-only and SHALL NOT create a user profile or server-side preference record.
+- Directory cards SHALL render opportunity type, application status,
+  compensation or free-cost state, age range, location/delivery, deadline state,
+  and verification date.
+- Detail pages SHALL render every required V1 listing field and a primary
+  external action bound to `direct_next_step_url` when one is published.
+- Closed listings SHALL be excluded from default public results. Curators SHALL
+  retain access to them for review/history.
+- Empty states SHALL identify active constraints and provide a one-action reset
+  or broadening path.
+- Map and Comparison routes MAY remain available, but SHALL NOT be required for
+  completing or testing the primary flow and SHALL NOT be positioned above the
+  primary directory action.
+
+### Required listing schema
+
+The current `Entry` table does not contain enough structured data for the V1
+decision. A migration SHALL add or replace fields so the public contract can be
+represented without parsing description text or tags.
+
+```text
+EntryV1 {
+  id                        uuid primary key
+  opportunity_name          text not null
+  provider_name             text not null
+  opportunity_type          text not null
+                              -- paid_work | free_career_training
+  opportunity_subtype       text not null
+  short_description         text not null
+  application_status        text not null
+                              -- Open | Rolling | Upcoming | Closed | Not confirmed
+  applications_open_at      timestamptz nullable
+  age_min                   integer nullable
+  age_max                   integer nullable
+  age_eligibility_text      text not null
+  eligibility_summary       text not null
+  service_areas             text[] not null
+                              -- one or more NYC boroughs or citywide
+  delivery_format           text not null
+                              -- In person | Hybrid | Remote | Not confirmed
+  neighborhood              text nullable
+  street_address            text nullable
+  schedule_summary          text not null
+  start_timing              text not null
+  duration_summary          text not null
+  compensation_summary      text not null
+  participant_cost_cents    integer nullable
+  deadline_type             text not null
+                              -- Fixed date | Rolling | Not confirmed
+  application_deadline      timestamptz nullable
+  application_instructions  text not null
+  direct_next_step_url      text nullable
+  program_url               text not null
+  source_org_name           text not null
+  source_url                text not null
+  last_verified_at          timestamptz not null
+  hidden                    boolean not null default false
+  retired                   boolean not null default false
+  health_check_status       text nullable
+  health_check_code         integer nullable
+  health_last_ok_at         timestamptz nullable
+  created_at                timestamptz not null
+  updated_at                timestamptz not null
+}
+```
+
+Optional structured fields MAY include industry, credential, language
+availability, accessibility contact, transit guidance, latitude, longitude, and
+tags.
+
+### Cross-field validation invariants
+
+- `age_min` and `age_max`, when both present, SHALL satisfy
+  `0 <= age_min <= age_max`, and the provider-published range SHALL intersect the
+  V1 audience range of 16–24. A listing serving a wider range MAY include bounds
+  outside 16–24 but SHALL be discoverable only when the selected user age
+  matches.
+- `service_areas` SHALL contain at least one valid NYC borough or the single
+  `citywide` value.
+- A `paid_work` record SHALL have a non-empty `compensation_summary`. When the
+  provider confirms the role is paid but publishes no amount, the stored value
+  SHALL explicitly say “Paid—amount not published.”
+- A `free_career_training` record SHALL have `participant_cost_cents = 0` and
+  SHALL NOT be published when mandatory tuition or participation fees exist.
+- `deadline_type = Fixed date` SHALL require `application_deadline`.
+  `deadline_type = Rolling` or `Not confirmed` SHALL require
+  `application_deadline = null`.
+- `application_status = Open` or `Rolling` SHOULD have a
+  `direct_next_step_url`. If the provider publishes no direct URL,
+  `application_instructions` SHALL explain the official contact or enrollment
+  step and the UI SHALL label the missing direct link as “Not confirmed.”
+- `application_status = upcoming` SHALL require `applications_open_at`, and the
+  timestamp SHALL be in the future. Other statuses SHALL set this field to null.
+- All public URLs SHALL pass WHATWG URL parsing and permit only `http:` or
+  `https:` protocols.
+- All required human-readable fields SHALL reject empty or whitespace-only
+  values. Allowed unknowns SHALL be stored explicitly as approved phrases, not
+  represented by silent omission.
+- Seed import and curator form submission SHALL use the same validation module.
+  An invalid record SHALL produce field-level errors and zero database writes.
+
+### Query and presentation behavior
+
+- Public queries SHALL always exclude `hidden = true` and `retired = true`.
+- Default Directory queries SHALL also exclude `application_status = closed`.
+- Age filtering SHALL include a listing when the selected age falls within its
+  structured bounds. It SHALL NOT infer eligibility from description text.
+- Multiple active filters SHALL combine with logical AND; multi-valued service
+  areas SHALL match when any listed area equals the selected borough.
+- Search SHALL match opportunity name, provider, description, subtype,
+  eligibility summary, industry, and tags case-insensitively.
+- Sorting SHALL place open and rolling listings before upcoming listings, then
+  fixed deadlines soonest first, without creating an opaque relevance score.
+- Missing allowed data SHALL be rendered as “Not published by provider,”
+  “Varies,” or the approved field-specific phrase and SHALL remain visible in
+  cards/details where it affects a decision.
+- The apply/enroll action SHALL open the exact stored `direct_next_step_url`; it
+  SHALL not silently substitute a generic provider homepage.
+
+### Listing lifecycle and freshness
+
+- Open and rolling listings SHALL be manually re-verified at least every 30
+  days. Upcoming listings SHALL be rechecked when their opening date is reached.
+- Closed listings SHALL leave default public results immediately but remain in
+  the curator system. Retiring a record SHALL never delete it.
+- The weekly source-health job SHALL continue to use a maximum concurrency of
+  five and a 10-second timeout per outbound request.
+- Only two consecutive `404`/`410` results may automatically set
+  `confirmed_broken` and hide a listing. `403`, `429`, timeout, connection, and
+  `5xx` results SHALL remain visible and enter human review.
+- Program/source URLs and direct application URLs SHALL each have an observable
+  health state. A broken apply URL is launch-blocking even when the program page
+  remains healthy.
+- Automated health checks SHALL NOT change the content verification timestamp.
+- A curator's manual hide decision SHALL NOT be undone by a successful automated
+  check.
+
+### Privacy and security acceptance
+
+- Public use SHALL require no account.
+- Selected age and filters SHALL live only in URL/query state and request logs;
+  the application SHALL NOT persist them as a user profile.
+- The public interface SHALL NOT request immigration status, income, race,
+  ethnicity, disability, Social Security number, or resume data.
+- Admin routes SHALL require a server-validated curator session. All writes SHALL
+  recheck curator authorization and validate inputs server-side.
+- Public database paths SHALL permit no insert, update, or delete operation.
+- Cron access SHALL require `Authorization: Bearer <CRON_SECRET>` with a
+  server-only secret.
+
+### Accessibility and responsive acceptance
+
+- Launch-critical public pages SHALL conform to WCAG 2.2 Level AA.
+- The complete flow SHALL work at viewport widths from 320px through 1440px.
+- All controls and external actions SHALL be keyboard operable with a visible
+  focus indicator and minimum 44-by-44 CSS-pixel touch target where applicable.
+- Status, type, compensation, deadline, validation, and error meaning SHALL not
+  rely on color alone.
+- Form errors SHALL be associated with their fields and announced through an
+  appropriate live region.
+- Automated axe checks SHALL report zero critical or serious violations on the
+  landing, Directory, detail, and admin form pages. A manual keyboard walkthrough
+  SHALL pass before release.
+
+### Performance and reliability acceptance
+
+- On a simulated mid-range mobile device over 4G, the landing, Directory, and
+  detail pages SHALL achieve LCP <= 2.5 seconds and CLS <= 0.1 at the 75th
+  percentile in launch testing.
+- Directory filtering SHALL update usable results within two seconds under
+  normal launch load.
+- External application navigation SHALL remain a normal link so it works without
+  client JavaScript.
+- Database or API failures SHALL render a plain-language recovery state without
+  exposing stack traces.
+
+### Launch data checks
+
+An automated release check SHALL fail when any PRD inventory criterion is not
+met. At minimum it SHALL verify:
+
+- total published actionable listings >= 40;
+- paid-work count >= 15 and free-training count >= 15;
+- each borough is included in the service area of >= 8 published listings when
+  citywide/remote eligibility is counted;
+- every listing is open, rolling, or upcoming within 60 days;
+- all required fields and cross-field invariants pass;
+- `last_verified_at` is within 30 days of the release date;
+- no published record has a confirmed-broken program, source, or application
+  URL.
+
+### Current implementation delta
+
+The current app already provides useful foundations: stateless URL filters,
+source records, curator forms, hidden/retired states, freshness messaging,
+weekly health checks, accessible list alternatives, and mobile layouts.
+
+The following are required before this PRD can launch:
+
+1. Replace the five broad categories with the two V1 opportunity types and
+   useful subtypes.
+2. Separate compensation from participant cost; the current `Paid` cost label is
+   ambiguous and MUST NOT be reused for paid employment.
+3. Add application status, age bounds, service areas, delivery format, schedule,
+   opening date, start timing, duration, deadline model, application instructions,
+   and direct apply URL.
+4. Redesign cards/details around decision facts and the official action.
+5. Add filtering for the V1 decision fields and default exclusion of closed
+   listings.
+6. Update seed/admin validation, migrations, curator workflows, and release data
+   checks.
+7. Extend health monitoring to the direct application URL.
+8. Reposition maps/comparison as secondary, non-launch-critical surfaces.
+
+The existing numbered tasks and legacy requirement citations below describe the
+current implementation baseline. They should not be treated as the new V1
+priority order until `tasks.md` is re-baselined.
 
 ---
 

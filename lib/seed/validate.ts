@@ -2,10 +2,16 @@ import {
   BOROUGHS,
   CATEGORIES,
   COSTS,
+  APPLICATION_STATUSES,
+  DEADLINE_TYPES,
+  DELIVERY_FORMATS,
   STAGES,
+  type ApplicationStatus,
   type Borough,
   type Category,
   type Cost,
+  type DeadlineType,
+  type DeliveryFormat,
   type SeedRecord,
   type Stage,
 } from "./types";
@@ -18,8 +24,7 @@ import {
  * (all errors are accumulated, not just the first).
  */
 export type ValidationResult =
-  | { valid: true; data: SeedRecord }
-  | { valid: false; errors: string[] };
+  { valid: true; data: SeedRecord } | { valid: false; errors: string[] };
 
 /**
  * Validate a candidate seed record.
@@ -52,6 +57,11 @@ export function validateSeedRecord(record: unknown): ValidationResult {
     "category",
     "cost_classification",
     "borough",
+    "application_status",
+    "deadline_type",
+    "schedule_summary",
+    "delivery_format",
+    "compensation_summary",
     "source_org_name",
     "website_url",
     "source_url",
@@ -69,22 +79,45 @@ export function validateSeedRecord(record: unknown): ValidationResult {
   // empty value already produced a "required" error above, so we avoid a
   // duplicate, less-helpful message.
   if (isNonEmptyString(r.category) && !isOneOf(r.category, CATEGORIES)) {
-    errors.push(
-      `category: must be one of ${formatAllowed(CATEGORIES)}`,
-    );
+    errors.push(`category: must be one of ${formatAllowed(CATEGORIES)}`);
   }
 
   if (
     isNonEmptyString(r.cost_classification) &&
     !isOneOf(r.cost_classification, COSTS)
   ) {
-    errors.push(
-      `cost_classification: must be one of ${formatAllowed(COSTS)}`,
-    );
+    errors.push(`cost_classification: must be one of ${formatAllowed(COSTS)}`);
   }
 
   if (isNonEmptyString(r.borough) && !isOneOf(r.borough, BOROUGHS)) {
     errors.push(`borough: must be one of ${formatAllowed(BOROUGHS)}`);
+  }
+
+  if (
+    isNonEmptyString(r.application_status) &&
+    !isOneOf(r.application_status, APPLICATION_STATUSES)
+  ) {
+    errors.push(
+      `application_status: must be one of ${formatAllowed(APPLICATION_STATUSES)}`,
+    );
+  }
+
+  if (
+    isNonEmptyString(r.deadline_type) &&
+    !isOneOf(r.deadline_type, DEADLINE_TYPES)
+  ) {
+    errors.push(
+      `deadline_type: must be one of ${formatAllowed(DEADLINE_TYPES)}`,
+    );
+  }
+
+  if (
+    isNonEmptyString(r.delivery_format) &&
+    !isOneOf(r.delivery_format, DELIVERY_FORMATS)
+  ) {
+    errors.push(
+      `delivery_format: must be one of ${formatAllowed(DELIVERY_FORMATS)}`,
+    );
   }
 
   // --- stage_eligibility: required non-empty Stage[] ------------------------
@@ -111,14 +144,37 @@ export function validateSeedRecord(record: unknown): ValidationResult {
   if (isNonEmptyString(r.source_url) && !isValidUrl(r.source_url)) {
     errors.push("source_url: must be a syntactically valid URL");
   }
+  if (
+    !isAbsent(r.direct_next_step_url) &&
+    (!isNonEmptyString(r.direct_next_step_url) ||
+      !isValidHttpUrl(r.direct_next_step_url))
+  ) {
+    errors.push(
+      "direct_next_step_url: if present, must be a valid http or https URL",
+    );
+  }
 
   // --- last_verified_at: ISO 8601 date/date-time ----------------------------
   if (
     isNonEmptyString(r.last_verified_at) &&
     !isIsoDateString(r.last_verified_at)
   ) {
+    errors.push("last_verified_at: must be a valid ISO 8601 date string");
+  }
+
+  const fixedDeadline = r.deadline_type === "Fixed date";
+  if (fixedDeadline) {
+    if (
+      !isNonEmptyString(r.application_deadline) ||
+      !isIsoDateString(r.application_deadline)
+    ) {
+      errors.push(
+        "application_deadline: is required as an ISO 8601 date when deadline type is Fixed date",
+      );
+    }
+  } else if (!isAbsent(r.application_deadline)) {
     errors.push(
-      "last_verified_at: must be a valid ISO 8601 date string",
+      "application_deadline: must be empty unless deadline type is Fixed date",
     );
   }
 
@@ -138,7 +194,10 @@ export function validateSeedRecord(record: unknown): ValidationResult {
     errors.push("neighborhood: if present, must be a string");
   }
 
-  if (!isAbsent(r.eligibility_notes) && typeof r.eligibility_notes !== "string") {
+  if (
+    !isAbsent(r.eligibility_notes) &&
+    typeof r.eligibility_notes !== "string"
+  ) {
     errors.push("eligibility_notes: if present, must be a string");
   }
 
@@ -180,7 +239,9 @@ function isOneOf<T extends string>(
   value: unknown,
   allowed: readonly T[],
 ): value is T {
-  return typeof value === "string" && (allowed as readonly string[]).includes(value);
+  return (
+    typeof value === "string" && (allowed as readonly string[]).includes(value)
+  );
 }
 
 function formatAllowed(allowed: readonly string[]): string {
@@ -195,6 +256,15 @@ function isValidUrl(value: string): boolean {
   try {
     new URL(value);
     return true;
+  } catch {
+    return false;
+  }
+}
+
+function isValidHttpUrl(value: string): boolean {
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:";
   } catch {
     return false;
   }
@@ -217,4 +287,13 @@ function isIsoDateString(value: string): boolean {
 
 // Re-export the constrained literal types so consumers can import them from a
 // single module alongside the validator.
-export type { Borough, Category, Cost, SeedRecord, Stage };
+export type {
+  ApplicationStatus,
+  Borough,
+  Category,
+  Cost,
+  DeadlineType,
+  DeliveryFormat,
+  SeedRecord,
+  Stage,
+};

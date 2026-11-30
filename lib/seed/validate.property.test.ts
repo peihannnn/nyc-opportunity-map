@@ -1,7 +1,14 @@
 import { describe, expect, it } from "vitest";
 import fc from "fast-check";
 import { validateSeedRecord } from "./validate";
-import { BOROUGHS, CATEGORIES, COSTS, STAGES } from "./types";
+import {
+  APPLICATION_STATUSES,
+  BOROUGHS,
+  CATEGORIES,
+  COSTS,
+  DELIVERY_FORMATS,
+  STAGES,
+} from "./types";
 
 /**
  * Property 5: Seed and form validation reject invalid records consistently.
@@ -60,6 +67,11 @@ const validRecord = fc.record({
   }),
   cost_classification: fc.constantFrom(...COSTS),
   borough: fc.constantFrom(...BOROUGHS),
+  application_status: fc.constantFrom(...APPLICATION_STATUSES),
+  deadline_type: fc.constant("Rolling" as const),
+  schedule_summary: nonBlankString,
+  delivery_format: fc.constantFrom(...DELIVERY_FORMATS),
+  compensation_summary: nonBlankString,
   source_org_name: nonBlankString,
   website_url: validUrl,
   source_url: validUrl,
@@ -75,6 +87,7 @@ const validRecord = fc.record({
   longitude: fc.option(fc.double({ noNaN: true, noDefaultInfinity: true }), {
     nil: undefined,
   }),
+  direct_next_step_url: fc.option(validUrl, { nil: undefined }),
 });
 
 const REQUIRED_STRING_FIELDS = [
@@ -84,6 +97,11 @@ const REQUIRED_STRING_FIELDS = [
   "category",
   "cost_classification",
   "borough",
+  "application_status",
+  "deadline_type",
+  "schedule_summary",
+  "delivery_format",
+  "compensation_summary",
   "source_org_name",
   "website_url",
   "source_url",
