@@ -57,7 +57,7 @@ const DELIVERY_STAGES = [
   {
     label: "Maintain",
     detail:
-      "Verification thresholds, stale warnings, and the planned health-check workflow turn freshness into an operating process.",
+      "Verification thresholds, stale warnings, and a failure-tolerant weekly source sweep turn freshness into an operating process.",
   },
 ] as const;
 
@@ -313,9 +313,9 @@ export default function ProductStoryPage() {
               Build depth before adding breadth.
             </h2>
             <p className="mt-3 max-w-3xl leading-7 text-slate-700">
-              The next product milestones are richer application-status data,
-              the curator verification dashboard, automated source-health
-              checks, a larger manually verified dataset, and automated
+              The next product milestones are richer application-status data, a
+              complete curator verification workflow, a larger manually verified
+              dataset, privacy-preserving correction reports, and automated
               accessibility and performance gates.
             </p>
           </div>

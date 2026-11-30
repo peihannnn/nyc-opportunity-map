@@ -34,6 +34,7 @@ Opportunity Map creates one exploration layer with three principles:
 - Data-source and methodology documentation
 - Authenticated curator create/edit workflow
 - Verification and stale-data thresholds
+- Weekly source-health monitoring with a curator review queue
 
 The public product story is available at `/product` and explains the product
 decisions, tradeoffs, architecture, measurement plan, and roadmap.
@@ -64,12 +65,23 @@ Curator
   └─ Supabase authentication
        └─ validated server actions
             └─ create / edit / retire entries
+
+Reliability worker
+  └─ authenticated weekly sweep
+       └─ five concurrent, timeout-bounded source probes
+            └─ conservative status classification + review queue
 ```
 
 Public views are read-only. Curator writes pass through authentication,
 server-side validation, and database authorization. The health-check design
 uses a separate server-only boundary and never exposes privileged credentials
 to the browser.
+
+The reliability worker borrows the operational pattern—not code—from tools
+such as Crucix and uptime monitors: independent checks run concurrently, one
+failure cannot abort the batch, and uncertain results remain visible for human
+review. Only two consecutive 404/410 responses can automatically hide an
+entry. Blocks, rate limits, timeouts, and server errors never do.
 
 ## Technical foundation
 
@@ -143,11 +155,11 @@ Implemented:
 - Transparent data methodology and freshness messaging
 - Authentication foundation and curator create/edit forms
 - Unit and property-based coverage for core data rules
+- Automated weekly source-health classification and curator review metrics
 
 In progress before a public launch:
 
 - Curator verification dashboard and retire workflow
-- Automated source-health classification and weekly checks
 - Full manually verified 30–50 entry release dataset
 - Automated accessibility and Lighthouse performance gates
 - Production deployment documentation
@@ -189,3 +201,7 @@ supabase/             Local configuration and database migrations
 Program information originates from official provider or public-sector pages.
 See the in-product Data Sources and Limitations page for the selection method,
 freshness policy, and known coverage gaps.
+
+See [`docs/open-source-inspiration.md`](docs/open-source-inspiration.md) for the
+external patterns considered, license-aware adaptation choices, and next
+opportunities.

@@ -5,6 +5,21 @@ import { eq } from "drizzle-orm";
 import { db } from "@/lib/db";
 import { entries, type Entry } from "@/lib/db/schema";
 
+export interface HealthOverview {
+  total: number;
+  healthy: number;
+  needsReview: number;
+  neverChecked: number;
+  entries: Array<{
+    id: string;
+    programName: string;
+    sourceOrgName: string;
+    status: string | null;
+    code: number | null;
+    lastOkAt: Date | null;
+  }>;
+}
+
 /**
  * Server-only admin query helpers.
  *
@@ -40,4 +55,40 @@ export async function getEntryForEdit(id: string): Promise<Entry | null> {
     .limit(1);
 
   return rows[0] ?? null;
+}
+
+/** A compact operations view for the curator dashboard. */
+export async function getHealthOverview(): Promise<HealthOverview> {
+  const rows = await db
+    .select({
+      id: entries.id,
+      programName: entries.programName,
+      sourceOrgName: entries.sourceOrgName,
+      status: entries.healthCheckStatus,
+      code: entries.healthCheckCode,
+      lastOkAt: entries.healthLastOkAt,
+      retired: entries.retired,
+    })
+    .from(entries);
+
+  const active = rows.filter((entry) => !entry.retired);
+  const needsReview = active.filter(
+    (entry) => entry.status !== null && entry.status !== "ok",
+  );
+
+  return {
+    total: active.length,
+    healthy: active.filter((entry) => entry.status === "ok").length,
+    needsReview: needsReview.length,
+    neverChecked: active.filter((entry) => entry.status === null).length,
+    entries: needsReview
+      .sort((a, b) => statusPriority(a.status) - statusPriority(b.status))
+      .slice(0, 8),
+  };
+}
+
+function statusPriority(status: string | null): number {
+  if (status === "confirmed_broken") return 0;
+  if (status?.startsWith("indeterminate")) return 1;
+  return 2;
 }
