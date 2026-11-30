@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { EmptyState } from "@/components/directory/EmptyState";
+import { ActiveFilters } from "@/components/directory/ActiveFilters";
 import { EntryCard } from "@/components/directory/EntryCard";
 import { FilterBar } from "@/components/directory/FilterBar";
 import { LastUpdated } from "@/components/directory/LastUpdated";
@@ -110,6 +111,7 @@ export default async function DirectoryPage({
       >
         <SearchInput />
         <FilterBar />
+        <ActiveFilters filters={filters} />
       </section>
 
       <div className="mb-4 flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">

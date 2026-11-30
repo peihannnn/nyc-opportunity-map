@@ -337,8 +337,8 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
   - **Manual actions:** This is a Supabase dashboard action — create the account, toggle sign-ups and anonymous sign-in off, and set the account's `app_metadata.role = 'curator'` claim in the production project
   - _Requirements: 6.1_
 
-- [ ] 17. Build the Admin Entry form (create and edit)
-  - [ ] 17.1 Implement the EntryForm component and Server Actions
+- [x] 17. Build the Admin Entry form (create and edit)
+  - [x] 17.1 Implement the EntryForm component and Server Actions
     - Create `components/admin/EntryForm.tsx` — a single React form component used for both create and edit paths
     - Include an editable **tags input** that lets the Curator add and remove zero or more free-text tags; the submitted tags are persisted to the Entry's `tags text[]` column
     - Implement client-side validation providing immediate feedback using the same validation logic as `lib/seed/validate.ts` (all required fields populated, `website_url` is a syntactically valid WHATWG URL — syntax only, no reachability check; `tags` optional but, if present, an array of strings)
