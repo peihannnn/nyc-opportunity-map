@@ -200,6 +200,30 @@
         "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
         "timestamp": 1795906316745
       }
+    ],
+    "10. Build the Directory index page with filter UI and search": [
+      {
+        "executionId": "6248d8ac-c0cd-4ab1-ba99-365bc6903ef1",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1796054569596
+      },
+      {
+        "executionId": "6248d8ac-c0cd-4ab1-ba99-365bc6903ef1",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1796055212144
+      }
+    ],
+    "16.1 Implement Supabase Auth login and admin middleware": [
+      {
+        "executionId": "6248d8ac-c0cd-4ab1-ba99-365bc6903ef1",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1796054570468
+      },
+      {
+        "executionId": "6248d8ac-c0cd-4ab1-ba99-365bc6903ef1",
+        "chatSessionId": "sess_f326f843-8dce-47e0-b821-5faf8518a359",
+        "timestamp": 1796055213178
+      }
     ]
   }
 }

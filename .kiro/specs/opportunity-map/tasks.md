@@ -312,7 +312,7 @@ The language for all implementation is **TypeScript** with the Next.js 15 App Ro
 - [ ] 16. Set up Supabase Auth login and Next.js middleware for the admin route group
   - Container task: the auth/middleware implementation and Curator provisioning live in the subtasks below.
 
-  - [ ] 16.1 Implement Supabase Auth login and admin middleware
+  - [x] 16.1 Implement Supabase Auth login and admin middleware
     - Install `@supabase/ssr` and `@supabase/supabase-js`
     - Create `app/admin/login/page.tsx` with an email+password form that calls the Supabase Auth `signInWithPassword` API
     - Create `middleware.ts` at the project root that uses `@supabase/ssr` to validate the Supabase session cookie server-side; redirect unauthenticated requests to `/admin/login`
