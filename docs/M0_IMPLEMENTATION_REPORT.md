@@ -4,7 +4,7 @@
 
 **Date:** 2026-11-30
 
-**Status:** Locally verified; remote GitHub Actions run not yet verified
+**Status:** Locally and remotely verified
 
 ## 1. Initial baseline
 
@@ -120,11 +120,17 @@ Two non-failing warnings remain:
    repository and warns about inferred workspace root. The external file was
    not modified because it is outside project scope.
 
+Remote GitHub Actions run
+[`46566630362`](https://github.com/peihannnn/nyc-opportunity-map/actions/runs/46566630362)
+completed successfully against commit `916387e`. Its `Quality gate` job passed
+every step: checkout, Node 20 setup, locked dependency installation, formatting,
+TypeScript, ESLint, isolated Supabase startup, ephemeral environment export,
+clean/upgrade migration verification, the complete Vitest suite, production
+build, and Supabase teardown.
+
 ## 6. Remaining blockers
 
-- GitHub Actions has not run because this task does not commit or push.
-- The workflow's first hosted run may reveal GitHub-runner/Supabase container
-  timing or environment differences that cannot be established locally.
+- No M0 quality-gate blocker remains.
 - The Next.js external-lockfile warning remains and should be handled separately
   only if the workspace owner wants to configure `outputFileTracingRoot` or
   remove the unrelated external lockfile.
@@ -134,16 +140,18 @@ Two non-failing warnings remain:
 
 ## 7. GitHub Actions verification status
 
-**Unverified.** The workflow file has been created and all equivalent local
-commands pass, but no remote Actions run has completed. This report does not
-claim that remote CI is green.
+**Verified passing.** Run
+[`46566630362`](https://github.com/peihannnn/nyc-opportunity-map/actions/runs/46566630362)
+started at 2026-12-01 03:11:03 UTC and completed at 03:13:51 UTC. The required
+`Quality gate` job concluded `success`; no failing step was skipped or suppressed.
+The pull request remains open and unmerged.
 
 ## 8. Readiness for M1-A and M1-B
 
-M0.1 is locally ready. M1-A data-foundation implementation and M1-B visual-token
-work can begin after the CI workflow is committed/pushed in an authorized round
-and its first GitHub Actions run succeeds. If that run fails, fixing the quality
-gate remains the priority before either track merges.
+M0.1 is locally and remotely ready. M1-A data-foundation implementation and M1-B
+visual-token work may begin in a separately authorized implementation round.
+This pull request must still receive normal review and must not be merged as part
+of M0 verification.
 
 The recommended next implementation task is M1-A Task 1: add the minimal
 intelligence schema and RLS in one additive migration, with clean/upgrade and
