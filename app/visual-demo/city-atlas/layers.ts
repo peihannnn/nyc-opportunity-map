@@ -27,4 +27,22 @@ export const ATLAS_LAYER_CONTRACTS: readonly AtlasLayerContract[] = [
     sourceId: "atlas-cities",
     purpose: "Filtered event volume by configured city, never a quality score.",
   },
+  {
+    id: "city-flow",
+    sourceId: "atlas-flow",
+    purpose:
+      "Explicit program, organizer, series, and temporal event relationships.",
+  },
+  {
+    id: "activity-columns",
+    sourceId: "atlas-columns",
+    purpose:
+      "Extruded event counts aggregated by illustrative area and industry.",
+  },
+  {
+    id: "opportunity-network",
+    sourceId: "atlas-network-events",
+    purpose:
+      "Synthetic organizer, company, learning, career, and event relationships.",
+  },
 ] as const;

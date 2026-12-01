@@ -76,6 +76,30 @@
   color: #f3c179;
 }
 
+.atlas-mode-select {
+  align-items: center;
+  justify-content: space-between;
+  min-height: 31px;
+}
+
+.atlas-mode-select select {
+  width: 168px;
+  max-width: 62%;
+  padding: 6px 7px;
+  border: 1px solid rgba(243, 239, 229, 0.27);
+  border-radius: 0;
+  color: var(--sand);
+  background: rgba(12, 20, 26, 0.84);
+  font: inherit;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+}
+
+.atlas-mode-select option {
+  color: #f3efe5;
+  background: #101820;
+}
+
 .atlas-legend {
   display: flex;
   flex-wrap: wrap;
@@ -108,6 +132,28 @@
   color: rgba(243, 239, 229, 0.56);
   font-size: 7px;
   letter-spacing: 0.02em;
+}
+
+.atlas-heat-intensity {
+  display: flex;
+  flex-basis: 100%;
+  align-items: center;
+  gap: 6px;
+  color: rgba(243, 239, 229, 0.58);
+  font-size: 7px;
+  letter-spacing: 0.1em;
+}
+
+.atlas-heat-intensity i {
+  width: 72px;
+  height: 5px;
+  background: linear-gradient(
+    90deg,
+    rgba(90, 112, 119, 0.12),
+    color-mix(in srgb, var(--heat-color), transparent 48%),
+    var(--heat-color),
+    #f3e4c8
+  );
 }
 
 .atlas-detail {
@@ -258,6 +304,99 @@
 .atlas-hotspot-events small {
   color: rgba(243, 239, 229, 0.58);
   font-size: 8px;
+}
+
+.atlas-network-panel {
+  margin-top: 13px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(243, 239, 229, 0.2);
+}
+
+.atlas-network-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.atlas-network-heading strong {
+  color: #f1c789;
+  font:
+    16px/1 Georgia,
+    serif;
+  font-weight: 400;
+}
+
+.atlas-network-heading span,
+.atlas-network-links small,
+.atlas-related-events > small {
+  color: rgba(243, 239, 229, 0.52);
+  font-size: 7px;
+  letter-spacing: 0.1em;
+}
+
+.atlas-network-links {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 9px 12px;
+  margin-top: 10px;
+}
+
+.atlas-network-links > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.atlas-network-links b {
+  overflow-wrap: anywhere;
+  color: rgba(243, 239, 229, 0.9);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.atlas-related-events {
+  display: grid;
+  gap: 5px;
+  margin-top: 12px;
+}
+
+.atlas-related-events button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(243, 239, 229, 0.12);
+  color: var(--sand);
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.atlas-related-events button span {
+  font-size: 9px;
+}
+
+.atlas-related-events button i {
+  flex: 0 0 auto;
+  color: rgba(243, 239, 229, 0.58);
+  font-size: 8px;
+  font-style: normal;
+}
+
+.atlas-network-empty {
+  color: rgba(243, 239, 229, 0.58);
+  font-size: 8px;
+}
+
+.atlas-network-panel > p {
+  margin: 8px 0 0;
+  color: rgba(243, 239, 229, 0.52);
+  font-size: 8px;
+  line-height: 1.5;
 }
 
 .atlas-timeline {
@@ -499,6 +638,18 @@
     right: 9px;
     bottom: 9px;
     padding: 8px 9px 6px;
+  }
+
+  .atlas-mode-select select {
+    max-width: 58%;
+  }
+
+  .atlas-legend {
+    gap: 6px 9px;
+  }
+
+  .atlas-network-links {
+    gap: 7px 9px;
   }
 
   .atlas-timeline-head {

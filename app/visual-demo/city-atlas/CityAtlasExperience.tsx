@@ -13,6 +13,12 @@ import { buildAtlasDemoEvents } from "./fixtures";
 import { CITY_CONFIGURATIONS, CITY_BY_ID } from "./cities";
 import { ATLAS_LAYER_CONTRACTS } from "./layers";
 import {
+  buildAtlasConnections,
+  buildColumnCollection,
+  buildFlowCollection,
+  buildNetworkNodeCollection,
+} from "./visual-layers";
+import {
   buildDailyActivity,
   dateKeyInZone,
   filterEventsForDate,
@@ -38,10 +44,17 @@ const INDUSTRY_COLORS: Record<Industry, string> = {
   Finance: "#d2a766",
   Startups: "#c77f79",
 };
+const FLOW_TYPE_COLORS = {
+  "shared-organizer": "#78a99e",
+  "conference-series": "#a7a4c6",
+  "cross-city-program": "#d2a766",
+  "temporal-transition": "#7299bd",
+} as const;
 
 export default function CityAtlasExperience() {
   const mapContainer = useRef<HTMLDivElement>(null);
   const mapRef = useRef<MapLibreMap | null>(null);
+  const visibleEventsRef = useRef<AtlasEvent[]>([]);
   const [attempt, setAttempt] = useState(0);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -49,7 +62,7 @@ export default function CityAtlasExperience() {
     "All industries",
   );
   const [windowDays, setWindowDays] = useState<ActivityWindowDays>(30);
-  const [mode, setMode] = useState<ActivityMode>("events");
+  const [mode, setMode] = useState<ActivityMode>("heatmap");
   const [selectedCity, setSelectedCity] = useState<CityId>("nyc");
   const [selectedDateKey, setSelectedDateKey] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -129,6 +142,71 @@ export default function CityAtlasExperience() {
         )
         .slice(0, 3),
     [timelineDays],
+  );
+  const connections = useMemo(
+    () => buildAtlasConnections(rangeEvents),
+    [rangeEvents],
+  );
+  const displayedConnections = useMemo(() => {
+    const eventById = new Map(rangeEvents.map((event) => [event.id, event]));
+    if (mode === "network") {
+      return selectedEvent
+        ? connections.filter(
+            (connection) =>
+              connection.fromEventId === selectedEvent.id ||
+              connection.toEventId === selectedEvent.id,
+          )
+        : [];
+    }
+    if (selectedEvent) {
+      return connections.filter(
+        (connection) =>
+          connection.fromEventId === selectedEvent.id ||
+          connection.toEventId === selectedEvent.id,
+      );
+    }
+    if (selectedDateKey) {
+      return connections.filter((connection) => {
+        const from = eventById.get(connection.fromEventId);
+        const to = eventById.get(connection.toEventId);
+        return (
+          (from &&
+            dateKeyInZone(from.startsAt, timelineTimeZone) ===
+              selectedDateKey) ||
+          (to &&
+            dateKeyInZone(to.startsAt, timelineTimeZone) === selectedDateKey)
+        );
+      });
+    }
+    return connections;
+  }, [
+    connections,
+    mode,
+    rangeEvents,
+    selectedDateKey,
+    selectedEvent,
+    timelineTimeZone,
+  ]);
+  const flowData = useMemo(
+    () => buildFlowCollection(rangeEvents, displayedConnections),
+    [displayedConnections, rangeEvents],
+  );
+  const columnData = useMemo(
+    () => buildColumnCollection(visibleEvents),
+    [visibleEvents],
+  );
+  const networkNodeData = useMemo(
+    () => buildNetworkNodeCollection(rangeEvents, selectedEvent),
+    [rangeEvents, selectedEvent],
+  );
+  const relatedNetworkEvents = useMemo(
+    () =>
+      selectedEvent
+        ? rangeEvents.filter((event) =>
+            selectedEvent.network.relatedEventIds.includes(event.id),
+          )
+        : [],
+    [rangeEvents, selectedEvent],
   );
 
   useEffect(() => {
@@ -284,10 +362,86 @@ export default function CityAtlasExperience() {
                 console.error("Could not inspect event cluster:", clusterError);
               });
           });
+          map.on("click", "atlas-heatmap-hit-target", (event) => {
+            const id = event.features?.[0]?.properties?.id;
+            if (typeof id !== "string") return;
+            const activeMap = map;
+            const anchor = visibleEventsRef.current.find(
+              (item) => item.id === id,
+            );
+            if (!anchor || !activeMap) return;
+            const screenPoint = activeMap.project(anchor.venueCoordinates);
+            const nearby = visibleEventsRef.current.filter((item) => {
+              const point = activeMap.project(item.venueCoordinates);
+              return (
+                Math.hypot(point.x - screenPoint.x, point.y - screenPoint.y) <=
+                64
+              );
+            });
+            setSelectedCity(anchor.cityId);
+            setShowComparison(false);
+            setSelectedEvent(null);
+            setSelectedHotspot({
+              coordinates: anchor.venueCoordinates,
+              eventIds: nearby.map((item) => item.id),
+            });
+            activeMap.easeTo({
+              center: anchor.venueCoordinates,
+              zoom: Math.max(activeMap.getZoom(), 14.1),
+              duration: motionDuration(850),
+            });
+          });
+          const openEventFromLayer = (eventId: unknown) => {
+            if (typeof eventId !== "string") return;
+            const match = events.find((item) => item.id === eventId);
+            if (!match) return;
+            setSelectedCity(match.cityId);
+            setShowComparison(false);
+            setSelectedEvent(match);
+            setSelectedHotspot(null);
+            setSelectedDateKey(dateKeyInZone(match.startsAt, match.timeZone));
+            setIsPlaying(false);
+          };
+          map.on("click", "atlas-flow-line", (event) => {
+            openEventFromLayer(event.features?.[0]?.properties?.fromEventId);
+          });
+          map.on("click", "atlas-network-nodes", (event) => {
+            openEventFromLayer(event.features?.[0]?.properties?.id);
+          });
+          map.on("click", "atlas-activity-columns", (event) => {
+            const feature = event.features?.[0];
+            const properties = feature?.properties;
+            const cityId = properties?.cityId as CityId | undefined;
+            const eventIds =
+              typeof properties?.eventIds === "string"
+                ? properties.eventIds.split(",").filter(Boolean)
+                : [];
+            const longitude = Number(properties?.longitude);
+            const latitude = Number(properties?.latitude);
+            if (
+              !cityId ||
+              !eventIds.length ||
+              !Number.isFinite(longitude) ||
+              !Number.isFinite(latitude)
+            )
+              return;
+            setSelectedCity(cityId);
+            setShowComparison(false);
+            setSelectedEvent(null);
+            setSelectedHotspot({
+              coordinates: [longitude, latitude],
+              eventIds,
+            });
+          });
           for (const layerId of [
             "atlas-city-activity",
             "atlas-event-point",
             "atlas-event-clusters",
+            "atlas-flow-line",
+            "atlas-network-line",
+            "atlas-network-nodes",
+            "atlas-activity-columns",
+            "atlas-heatmap-hit-target",
           ]) {
             map.on("mouseenter", layerId, () => {
               if (map) map.getCanvas().style.cursor = "pointer";
@@ -319,6 +473,7 @@ export default function CityAtlasExperience() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
+    visibleEventsRef.current = visibleEvents;
     (map.getSource("atlas-events") as GeoJSONSource | undefined)?.setData(
       eventCollection(visibleEvents),
     );
@@ -335,7 +490,16 @@ export default function CityAtlasExperience() {
     (map.getSource("atlas-cities") as GeoJSONSource | undefined)?.setData(
       cityFeatures,
     );
-  }, [counts, ready, visibleEvents]);
+    (map.getSource("atlas-flow") as GeoJSONSource | undefined)?.setData(
+      flowData,
+    );
+    (map.getSource("atlas-columns") as GeoJSONSource | undefined)?.setData(
+      columnData,
+    );
+    (
+      map.getSource("atlas-network-events") as GeoJSONSource | undefined
+    )?.setData(networkNodeData);
+  }, [columnData, counts, flowData, networkNodeData, ready, visibleEvents]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -367,15 +531,20 @@ export default function CityAtlasExperience() {
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
+    if (showComparison && selectedHotspot) return;
     const selectedCoordinates =
-      selectedEvent?.venueCoordinates ?? currentCity?.center;
+      selectedEvent?.venueCoordinates ??
+      selectedHotspot?.coordinates ??
+      currentCity?.center;
     if (!showComparison && selectedCoordinates) {
       map.flyTo({
         center: selectedCoordinates,
-        zoom: selectedEvent ? 14.2 : currentCity!.cityZoom,
+        zoom: selectedEvent || selectedHotspot ? 14.2 : currentCity!.cityZoom,
         pitch: selectedEvent ? 64 : 61,
         bearing: selectedEvent ? -14 : -14,
-        duration: motionDuration(1650),
+        duration: motionDuration(
+          selectedEvent || selectedHotspot ? 1050 : 1650,
+        ),
       });
     } else {
       map.flyTo({
@@ -386,15 +555,23 @@ export default function CityAtlasExperience() {
         duration: motionDuration(1350),
       });
     }
-  }, [currentCity, ready, selectedEvent, showComparison]);
+  }, [currentCity, ready, selectedEvent, selectedHotspot, showComparison]);
 
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
     const individual = mode === "events";
     const clusters = mode === "clusters";
+    const flow = mode === "flow";
+    const columns = mode === "columns";
+    const network = mode === "network";
     map.setLayoutProperty(
       "atlas-event-density",
+      "visibility",
+      mode === "heatmap" ? "visible" : "none",
+    );
+    map.setLayoutProperty(
+      "atlas-heatmap-hit-target",
       "visibility",
       mode === "heatmap" ? "visible" : "none",
     );
@@ -409,6 +586,7 @@ export default function CityAtlasExperience() {
       individual || clusters ? "visible" : "none",
     );
     map.setLayerZoomRange("atlas-event-point", individual ? 7 : 13, 24);
+    map.setLayerZoomRange("atlas-event-halo", individual ? 7 : 13, 24);
     map.setLayoutProperty(
       "atlas-event-clusters",
       "visibility",
@@ -418,6 +596,36 @@ export default function CityAtlasExperience() {
       "atlas-event-cluster-count",
       "visibility",
       clusters ? "visible" : "none",
+    );
+    map.setLayoutProperty(
+      "atlas-flow-line",
+      "visibility",
+      flow ? "visible" : "none",
+    );
+    map.setLayoutProperty(
+      "atlas-flow-pulse",
+      "visibility",
+      flow ? "visible" : "none",
+    );
+    map.setLayoutProperty(
+      "atlas-activity-columns",
+      "visibility",
+      columns ? "visible" : "none",
+    );
+    map.setLayoutProperty(
+      "atlas-column-outline",
+      "visibility",
+      columns ? "visible" : "none",
+    );
+    map.setLayoutProperty(
+      "atlas-network-line",
+      "visibility",
+      network ? "visible" : "none",
+    );
+    map.setLayoutProperty(
+      "atlas-network-nodes",
+      "visibility",
+      network ? "visible" : "none",
     );
   }, [mode, ready]);
 
@@ -478,6 +686,51 @@ export default function CityAtlasExperience() {
       INDUSTRY_COLORS.Startups,
     ]);
   }, [industry, ready]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (
+      !map ||
+      !ready ||
+      flowData.features.length === 0 ||
+      (mode !== "flow" && mode !== "network") ||
+      (mode === "network" && !selectedEvent)
+    )
+      return;
+    const reducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)",
+    ).matches;
+    if (reducedMotion) return;
+    let frame = 0;
+    let lastUpdate = 0;
+    const animateRoutePulse = () => {
+      frame = window.requestAnimationFrame(animateRoutePulse);
+      const now = performance.now();
+      if (now - lastUpdate < 70) return;
+      lastUpdate = now;
+      const phase = (now % 2500) / 2500;
+      const center = 0.06 + phase * 0.88;
+      const start = Math.max(0, center - 0.07);
+      const end = Math.min(1, center + 0.07);
+      map.setPaintProperty("atlas-flow-pulse", "line-gradient", [
+        "interpolate",
+        ["linear"],
+        ["line-progress"],
+        0,
+        "rgba(255,255,255,0)",
+        start,
+        "rgba(255,255,255,0)",
+        center,
+        "rgba(255,240,205,0.95)",
+        end,
+        "rgba(255,255,255,0)",
+        1,
+        "rgba(255,255,255,0)",
+      ]);
+    };
+    frame = window.requestAnimationFrame(animateRoutePulse);
+    return () => window.cancelAnimationFrame(frame);
+  }, [flowData.features.length, mode, ready, selectedEvent]);
 
   const chooseCity = useCallback((cityId: CityId) => {
     setSelectedCity(cityId);
@@ -672,46 +925,84 @@ export default function CityAtlasExperience() {
               </button>
             ))}
           </div>
-          <div
-            className="signal-filter atlas-time-filter"
-            role="group"
-            aria-label="Map display mode"
-          >
-            LAYER
-            {(["events", "clusters", "heatmap"] as const).map((item) => (
-              <button
-                key={item}
-                type="button"
-                aria-pressed={mode === item}
-                onClick={() => setMode(item)}
-              >
-                {item === "events"
-                  ? "Events"
-                  : item === "clusters"
-                    ? "Clusters"
-                    : "Heatmap"}
-              </button>
-            ))}
-          </div>
+          <label className="signal-filter atlas-mode-select">
+            MAP LAYER
+            <select
+              aria-label="Choose map visualization layer"
+              value={mode}
+              onChange={(event) => setMode(event.target.value as ActivityMode)}
+            >
+              <option value="heatmap">Living Heatmap</option>
+              <option value="flow">City Flow</option>
+              <option value="columns">Activity Columns</option>
+              <option value="network">Opportunity Network</option>
+              <option value="events">Individual Events</option>
+              <option value="clusters">Geographic Clusters</option>
+            </select>
+          </label>
           <div
             className="atlas-legend"
-            aria-label="Industry colors and map legend"
+            aria-label={
+              mode === "flow" || mode === "network"
+                ? "Connection type legend"
+                : "Industry colors and map legend"
+            }
           >
-            {INDUSTRIES.map((item) => (
-              <span key={item}>
+            {mode === "flow" || mode === "network" ? (
+              <>
+                {Object.entries(FLOW_TYPE_COLORS).map(([type, color]) => (
+                  <span key={type}>
+                    <i style={{ "--industry-color": color } as CSSProperties} />
+                    {type.replaceAll("-", " ")}
+                  </span>
+                ))}
+              </>
+            ) : (
+              INDUSTRIES.map((item) => (
+                <span key={item}>
+                  <i
+                    style={
+                      {
+                        "--industry-color": INDUSTRY_COLORS[item],
+                      } as CSSProperties
+                    }
+                  />
+                  {item}
+                </span>
+              ))
+            )}
+            {mode === "heatmap" && (
+              <div
+                className="atlas-heat-intensity"
+                aria-label="Lower to higher relative concentration"
+              >
+                <span>LOW</span>
                 <i
                   style={
                     {
-                      "--industry-color": INDUSTRY_COLORS[item],
+                      "--heat-color":
+                        industry === "All industries"
+                          ? "#d1b58e"
+                          : INDUSTRY_COLORS[industry],
                     } as CSSProperties
                   }
                 />
-                {item}
-              </span>
-            ))}
-            {mode === "heatmap" && (
-              <small>Relative concentration · not events per km²</small>
+                <span>HIGH</span>
+              </div>
             )}
+            <small>
+              {mode === "heatmap"
+                ? "Relative concentration · not events per km²"
+                : mode === "flow"
+                  ? "Program relationships · not people or capital movement"
+                  : mode === "columns"
+                    ? "Column height represents matching event count"
+                    : mode === "network"
+                      ? "Synthetic links · select an event to explore"
+                      : mode === "clusters"
+                        ? "Cluster totals from matching event records"
+                        : "Each point is one synthetic demo event"}
+            </small>
           </div>
         </div>
         <div className="caption-footer">
@@ -873,6 +1164,69 @@ export default function CityAtlasExperience() {
               <br />
               State: {selectedEvent.verificationState}
             </div>
+            <section
+              className="atlas-network-panel"
+              aria-label="Synthetic opportunity network"
+            >
+              <div className="atlas-network-heading">
+                <strong>Opportunity Network</strong>
+                <span>DEMO RELATIONSHIPS</span>
+              </div>
+              <div className="atlas-network-links">
+                <div>
+                  <small>ORGANIZER</small>
+                  <b>{selectedEvent.organizer}</b>
+                </div>
+                <div>
+                  <small>CONFERENCE SERIES</small>
+                  <b>
+                    Demo Series{" "}
+                    {selectedEvent.network.seriesId.split("-").at(-1)}
+                  </b>
+                </div>
+                <div>
+                  <small>COMPANY</small>
+                  <b>{selectedEvent.network.company}</b>
+                </div>
+                <div>
+                  <small>LEARNING RESOURCE</small>
+                  <b>{selectedEvent.network.learningResource}</b>
+                </div>
+                <div>
+                  <small>CAREER OPPORTUNITY</small>
+                  <b>{selectedEvent.network.careerOpportunity}</b>
+                </div>
+              </div>
+              <div className="atlas-related-events">
+                <small>RELATED EVENTS IN NEXT {windowDays} DAYS</small>
+                {relatedNetworkEvents.length ? (
+                  relatedNetworkEvents.slice(0, 3).map((event) => (
+                    <button
+                      key={event.id}
+                      type="button"
+                      onClick={() => chooseEvent(event)}
+                    >
+                      <span>{event.title}</span>
+                      <i>
+                        {event.cityId === "nyc"
+                          ? "New York"
+                          : CITY_BY_ID[event.cityId].name}{" "}
+                        · {formatShortDate(event.startsAt)}
+                      </i>
+                    </button>
+                  ))
+                ) : (
+                  <span className="atlas-network-empty">
+                    No related events match this city, industry, and time range.
+                  </span>
+                )}
+              </div>
+              <p>
+                All connected entities and opportunities are synthetic examples.
+                Lines represent explicit demo program relationships, not
+                movement of people or capital.
+              </p>
+            </section>
             <a
               className="atlas-event-link"
               href={selectedEvent.registrationUrl}
@@ -1245,6 +1599,19 @@ function addAtlasLayers(map: MapLibreMap, events: AtlasEvent[]) {
     type: "geojson",
     data: { type: "FeatureCollection", features: [] },
   });
+  map.addSource("atlas-flow", {
+    type: "geojson",
+    data: buildFlowCollection(events, buildAtlasConnections(events)),
+    lineMetrics: true,
+  });
+  map.addSource("atlas-columns", {
+    type: "geojson",
+    data: buildColumnCollection(events),
+  });
+  map.addSource("atlas-network-events", {
+    type: "geojson",
+    data: buildNetworkNodeCollection([], null),
+  });
   map.addLayer({
     id: "atlas-hotspot-ring",
     source: "atlas-hotspot-selection",
@@ -1272,27 +1639,52 @@ function addAtlasLayers(map: MapLibreMap, events: AtlasEvent[]) {
         ["linear"],
         ["zoom"],
         8,
-        0.5,
+        0.75,
         12,
-        1.1,
+        1.75,
+        15,
+        2.2,
       ],
-      "heatmap-radius": ["interpolate", ["linear"], ["zoom"], 8, 18, 12, 44],
-      "heatmap-opacity": 0.7,
+      "heatmap-radius": [
+        "interpolate",
+        ["linear"],
+        ["zoom"],
+        8,
+        30,
+        12,
+        72,
+        16,
+        94,
+      ],
+      "heatmap-opacity": 0.84,
       "heatmap-color": [
         "interpolate",
         ["linear"],
         ["heatmap-density"],
         0,
         "rgba(90,112,119,0)",
-        0.2,
-        "#78968d",
-        0.48,
+        0.12,
+        "#63877f",
+        0.34,
         "#d0b890",
-        0.78,
+        0.68,
         "#d38a71",
         1,
         "#f3e4c8",
       ],
+    },
+  });
+  map.addLayer({
+    id: "atlas-heatmap-hit-target",
+    source: "atlas-individual-events",
+    type: "circle",
+    minzoom: 7,
+    layout: { visibility: "visible" },
+    paint: {
+      "circle-radius": 26,
+      "circle-color": "#f3efe5",
+      "circle-opacity": 0.015,
+      "circle-stroke-opacity": 0,
     },
   });
   map.addLayer({
@@ -1393,6 +1785,149 @@ function addAtlasLayers(map: MapLibreMap, events: AtlasEvent[]) {
     },
   });
   map.addLayer({
+    id: "atlas-activity-columns",
+    source: "atlas-columns",
+    type: "fill-extrusion",
+    minzoom: 10,
+    layout: { visibility: "none" },
+    paint: {
+      "fill-extrusion-color": [
+        "match",
+        ["get", "industry"],
+        "AI",
+        INDUSTRY_COLORS.AI,
+        "Technology",
+        INDUSTRY_COLORS.Technology,
+        "Finance",
+        INDUSTRY_COLORS.Finance,
+        "Startups",
+        INDUSTRY_COLORS.Startups,
+        "#d1b58e",
+      ],
+      "fill-extrusion-height": ["get", "height"],
+      "fill-extrusion-base": 0,
+      "fill-extrusion-opacity": 0.9,
+      "fill-extrusion-vertical-gradient": false,
+    },
+  });
+  map.addLayer({
+    id: "atlas-column-outline",
+    source: "atlas-columns",
+    type: "line",
+    minzoom: 10,
+    layout: { visibility: "none", "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": [
+        "match",
+        ["get", "industry"],
+        "AI",
+        INDUSTRY_COLORS.AI,
+        "Technology",
+        INDUSTRY_COLORS.Technology,
+        "Finance",
+        INDUSTRY_COLORS.Finance,
+        "Startups",
+        INDUSTRY_COLORS.Startups,
+        "#d1b58e",
+      ],
+      "line-width": 1.5,
+      "line-opacity": 0.88,
+    },
+  });
+  map.addLayer({
+    id: "atlas-flow-line",
+    source: "atlas-flow",
+    type: "line",
+    layout: {
+      visibility: "none",
+      "line-cap": "round",
+      "line-join": "round",
+    },
+    paint: {
+      "line-color": [
+        "match",
+        ["get", "type"],
+        "shared-organizer",
+        FLOW_TYPE_COLORS["shared-organizer"],
+        "conference-series",
+        FLOW_TYPE_COLORS["conference-series"],
+        "cross-city-program",
+        FLOW_TYPE_COLORS["cross-city-program"],
+        "temporal-transition",
+        FLOW_TYPE_COLORS["temporal-transition"],
+        "#d1b58e",
+      ],
+      "line-width": ["interpolate", ["linear"], ["zoom"], 4, 1.2, 12, 2.2],
+      "line-opacity": 0.64,
+    },
+  });
+  map.addLayer({
+    id: "atlas-flow-pulse",
+    source: "atlas-flow",
+    type: "line",
+    layout: {
+      visibility: "none",
+      "line-cap": "round",
+      "line-join": "round",
+    },
+    paint: {
+      "line-gradient": [
+        "interpolate",
+        ["linear"],
+        ["line-progress"],
+        0,
+        "rgba(255,255,255,0)",
+        0.4,
+        "rgba(255,240,205,0)",
+        0.5,
+        "rgba(255,240,205,0.95)",
+        0.6,
+        "rgba(255,255,255,0)",
+        1,
+        "rgba(255,255,255,0)",
+      ],
+      "line-width": 3.4,
+      "line-blur": 0.8,
+    },
+  });
+  map.addLayer({
+    id: "atlas-network-line",
+    source: "atlas-flow",
+    type: "line",
+    layout: { visibility: "none", "line-cap": "round", "line-join": "round" },
+    paint: {
+      "line-color": "#f0c98d",
+      "line-width": 2.2,
+      "line-opacity": 0.72,
+      "line-dasharray": [1.5, 1.8],
+    },
+  });
+  map.addLayer({
+    id: "atlas-network-nodes",
+    source: "atlas-network-events",
+    type: "circle",
+    layout: { visibility: "none" },
+    paint: {
+      "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 5, 14, 8],
+      "circle-color": [
+        "match",
+        ["get", "industry"],
+        "AI",
+        INDUSTRY_COLORS.AI,
+        "Technology",
+        INDUSTRY_COLORS.Technology,
+        "Finance",
+        INDUSTRY_COLORS.Finance,
+        "Startups",
+        INDUSTRY_COLORS.Startups,
+        "#d1b58e",
+      ],
+      "circle-stroke-color": "#f3efe5",
+      "circle-stroke-width": 1.8,
+      "circle-opacity": 0.98,
+    },
+  });
+  map.addLayer({
     id: "atlas-city-activity",
     source: "atlas-cities",
     type: "circle",
@@ -1436,7 +1971,7 @@ function addAtlasLayers(map: MapLibreMap, events: AtlasEvent[]) {
     },
   });
   // Keep the contract referenced so layer intentions remain explicit and reusable.
-  if (ATLAS_LAYER_CONTRACTS.length !== 4)
+  if (ATLAS_LAYER_CONTRACTS.length !== 7)
     throw new Error("City Atlas layer contracts are incomplete.");
 }
 

@@ -26,6 +26,15 @@ function event(overrides: Partial<AtlasEvent> = {}): AtlasEvent {
     venueLabel: "Illustrative demo venue",
     illustrativeArea: "Demo area",
     venueCoordinates: [-74, 40.7],
+    network: {
+      organizerId: "demo-organizer",
+      seriesId: "demo-series",
+      crossCityProgramId: "demo-program",
+      company: "Demo company",
+      learningResource: "Demo learning resource",
+      careerOpportunity: "Demo career opportunity",
+      relatedEventIds: [],
+    },
     registrationUrl: "https://example.org/demo-event",
     description: "Synthetic fixture only.",
     ...overrides,
@@ -115,14 +124,14 @@ describe("City Atlas pulse data", () => {
     expect(sample.venueCoordinates).toHaveLength(2);
   });
 
-  it("provides 30-50 deterministic demo events per city", () => {
+  it("provides 60-100 deterministic demo events per city", () => {
     const now = new Date("2026-12-01T12:00:00.000Z");
     const first = buildAtlasDemoEvents(now);
     const second = buildAtlasDemoEvents(now);
-    expect(first).toHaveLength(108);
+    expect(first).toHaveLength(216);
     expect(first).toEqual(second);
     for (const cityId of ["nyc", "san-francisco", "las-vegas"] as const) {
-      expect(first.filter((item) => item.cityId === cityId)).toHaveLength(36);
+      expect(first.filter((item) => item.cityId === cityId)).toHaveLength(72);
     }
     expect(
       first.every((item) => item.verificationState === "synthetic-demo"),
