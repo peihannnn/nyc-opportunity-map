@@ -8,6 +8,7 @@ node_modules/
 
 # Generated
 next-env.d.ts
+supabase/migrations/meta/
 
 # Lockfiles
 package-lock.json

@@ -138,14 +138,59 @@ service URLs.
 ## Quality checks
 
 ```bash
+npm run format:check
 npm run typecheck
 npm run lint
 npm test
-npm run format:check
+npm run build
 ```
 
-Some integration suites require the local Supabase stack to be running on the
-ports configured in `supabase/config.jsonc`.
+### CI architecture
+
+GitHub Actions runs one required quality-gate job for pull requests and pushes
+to `main`. It uses Node.js 20 and `npm ci` with the committed lockfile, then runs
+formatting, TypeScript, ESLint, an isolated local Supabase stack, migration
+safety, all Vitest unit/property/database integration tests, and the production
+build. The workflow always stops its disposable Supabase stack and never
+connects to a hosted or production database.
+
+CI status is not inferred from local results. A remote run is considered passing
+only after GitHub Actions reports a completed successful run.
+
+### Database validation
+
+Start the local stack before database checks:
+
+```bash
+npx supabase start
+npm run db:migration:smoke
+npm run test:db
+```
+
+`db:migration:smoke` refuses any database host other than `localhost`,
+`127.0.0.1`, or `::1`. It creates two temporary databases, applies all committed
+migrations in order to one, simulates an upgrade with an existing sentinel row
+in the other, verifies RLS metadata and record preservation, and drops both
+databases. It does not modify the normal local `postgres` database.
+
+`test:db` uses the real local PostgreSQL `anon` and `authenticated` roles. It
+does not use a service-role bypass as evidence for RLS. Existing seed integration
+tests temporarily control the local `entries` table and restore the canonical
+development seed when finished; do not point them at a shared database.
+
+### Troubleshooting quality checks
+
+- `connect ECONNREFUSED 127.0.0.1:54322`: start Docker and run
+  `npx supabase start`.
+- `Migration smoke tests refuse non-local DATABASE_URL hosts`: replace the
+  environment value with the local URL shown by `npx supabase status`; never
+  bypass this guard.
+- Supabase port conflicts: run `npx supabase stop --no-backup`, confirm the ports
+  in `supabase/config.jsonc` are free, and start again.
+- A formatting failure should be fixed with `npm run format`; generated Drizzle
+  migration metadata is excluded from formatting.
+- A local pass does not establish remote CI status. Inspect the actual Actions
+  run after the workflow is pushed in a later, explicitly authorized step.
 
 ## Current product status
 
@@ -154,26 +199,37 @@ Implemented:
 - Public directory, details, map, and comparison views
 - Transparent data methodology and freshness messaging
 - Authentication foundation and curator create/edit forms
+- Actionable status, deadline, next-step, schedule, format, and compensation
+  fields with explicit `Not confirmed` states
 - Unit and property-based coverage for core data rules
 - Automated weekly source-health classification and curator review metrics
 
-In progress before a public launch:
+Not yet implemented or launch-ready:
 
-- Curator verification dashboard and retire workflow
-- Full manually verified 30–50 entry release dataset
+- Immutable source snapshots, content-change detection, candidate approval, and
+  approved public change events
+- Curator close, retire, and full reverification workflow
+- Full manually verified 40-listing actionable release inventory
+- Decision-oriented age, opportunity-type, service-area, format, and status filters
+- Continuous integration and migration/auth/RLS regression gates
 - Automated accessibility and Lighthouse performance gates
 - Production deployment documentation
 
 ## Roadmap
 
-The next product layer focuses on actionability and operating quality:
+Development now runs as two coordinated tracks:
 
-- Application status, deadline, delivery format, schedule, and direct apply URL
-- Verification and source-health review queues
-- Privacy-preserving correction reporting
-- Browser-local saved opportunities without requiring accounts
-- Program-to-program comparison
-- Expanded language and accessibility support
+- **Data and Intelligence:** official source registry, immutable captures,
+  normalized candidates, deterministic material-change detection, curator
+  approval, verified inventory, transparent matching, and later AI assistance.
+- **Visual Experience:** an NYC visual system, approved Opportunity Pulse,
+  decision-oriented cards, an accessible MapLibre proof of concept, and later a
+  privacy-safe personal radar.
+
+Both tracks begin behind an earlier CI quality gate. See
+[`docs/PRODUCT_ROADMAP_V2.md`](docs/PRODUCT_ROADMAP_V2.md),
+[`docs/PRODUCT_MILESTONES.md`](docs/PRODUCT_MILESTONES.md), and
+[`docs/VISUAL_DIRECTION.md`](docs/VISUAL_DIRECTION.md).
 
 ## Privacy and responsible framing
 

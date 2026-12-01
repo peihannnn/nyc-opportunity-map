@@ -42,7 +42,9 @@ export interface AuthorizableUser {
  * Reads ONLY `app_metadata.role`. `user_metadata` is intentionally ignored.
  * Returns the role as a string when present and string-typed, otherwise null.
  */
-export function getTrustedRole(user: AuthorizableUser | null | undefined): string | null {
+export function getTrustedRole(
+  user: AuthorizableUser | null | undefined,
+): string | null {
   const role = user?.app_metadata?.role;
   return typeof role === "string" ? role : null;
 }
@@ -61,8 +63,7 @@ export function isCurator(user: AuthorizableUser | null | undefined): boolean {
 
 /** The decision the admin middleware makes for an incoming request. */
 export type AdminAccessDecision =
-  | { type: "allow" }
-  | { type: "redirect"; to: string };
+  { type: "allow" } | { type: "redirect"; to: string };
 
 /** The login route within the admin group. */
 export const ADMIN_LOGIN_PATH = "/admin/login";
@@ -98,7 +99,8 @@ export function decideAdminAccess(
   user: AuthorizableUser | null | undefined,
 ): AdminAccessDecision {
   const isLoginPath =
-    pathname === ADMIN_LOGIN_PATH || pathname.startsWith(`${ADMIN_LOGIN_PATH}/`);
+    pathname === ADMIN_LOGIN_PATH ||
+    pathname.startsWith(`${ADMIN_LOGIN_PATH}/`);
 
   if (isLoginPath) {
     return { type: "allow" };

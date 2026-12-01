@@ -52,11 +52,11 @@ The values below are the **standard Supabase CLI defaults** — treat them as th
 expected values and **confirm them against the actual `supabase start`
 output**, which is the source of truth:
 
-| Service      | Maps to env var              | Default URL (confirm against CLI output)                 |
-| ------------ | ---------------------------- | -------------------------------------------------------- |
-| API          | `NEXT_PUBLIC_SUPABASE_URL`   | `http://localhost:54321`                                 |
-| Database     | `DATABASE_URL`               | `postgresql://postgres:postgres@localhost:54322/postgres` |
-| Studio (UI)  | —                            | `http://localhost:54323`                                 |
+| Service     | Maps to env var            | Default URL (confirm against CLI output)                  |
+| ----------- | -------------------------- | --------------------------------------------------------- |
+| API         | `NEXT_PUBLIC_SUPABASE_URL` | `http://localhost:54321`                                  |
+| Database    | `DATABASE_URL`             | `postgresql://postgres:postgres@localhost:54322/postgres` |
+| Studio (UI) | —                          | `http://localhost:54323`                                  |
 
 `supabase start` also prints the local publishable key and secret key — use
 those for `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`.
