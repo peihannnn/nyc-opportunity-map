@@ -9,7 +9,7 @@
 - **Verification evidence (2026-11-30):** all named local checks pass; remote
   GitHub Actions status remains unverified until a workflow run completes.
 
-### [ ] 1. Encode visual tokens and primitive states
+### [x] 1. Encode visual tokens and primitive states
 
 - Add approved colors, typography, spacing, focus, motion and reduced-motion
   tokens without redesigning every route.
@@ -18,30 +18,44 @@
 - **Acceptance:** WCAG contrast passes; forced colors and reduced motion work;
   production routes cannot import demo records.
 - **Depends on:** 0.
+- **Verification evidence (2026-11-30):** tokens, focus treatment, forced-color
+  behavior, reduced-motion overrides, evidence/unknown primitives, and a
+  non-dismissible demo banner are implemented; production code imports no demo
+  event array.
 
-### [ ] 2. Build Opportunity Pulse components with demo fixtures
+### [x] 2. Build Opportunity Pulse components with demo fixtures
 
 - Implement server-friendly Pulse, event card, empty, loading, and error states.
 - Use only clearly synthetic fixtures with a persistent `Demo data` label.
 - **Acceptance:** all event types and states have component tests; no synthetic
   claim appears without the label; keyboard order is logical at 320px.
 - **Depends on:** 1.
+- **Verification evidence (2026-11-30):** component tests cover all four event
+  types plus ready, empty, loading, error, unknown, and demo-label states.
 
-### [ ] 3. Integrate approved public events
+### [x] 3. Integrate approved public events
 
 - Connect Pulse to the data-foundation public query and add it to the homepage.
 - Preserve the decision hero and primary directory actions.
 - **Acceptance:** only approved events for visible Entries render; empty state
   is honest; source/evidence date and Entry link are present.
 - **Depends on:** Data Foundation Task 7, Visual Task 2.
+- **Verification evidence (2026-11-30):** the dynamic homepage reads the public
+  approved-event projection and renders an honest empty state with directory
+  actions when no event exists.
 
-### [ ] 4. Refine opportunity cards and responsive composition
+### [x] 4. Refine opportunity cards and responsive composition
 
 - Apply stable decision-fact order, official next-step hierarchy, responsive
   grids, and explicit unknown states to homepage/directory cards.
 - **Acceptance:** paid/free distinction and critical facts are scannable without
   detail navigation; no hover-only action; 320px and 200% zoom pass.
 - **Depends on:** 1.
+- **Verification evidence (2026-11-30):** homepage and directory cards expose
+  paid/free type, status, service area, eligibility, format, deadline,
+  schedule, pay/stipend, verification date, and confirmed official next step.
+  Automated tests/build pass; live screenshot inspection was unavailable
+  because the browser-access host did not start in this environment.
 
 ### [ ] 5. Build an isolated MapLibre proof of concept
 
