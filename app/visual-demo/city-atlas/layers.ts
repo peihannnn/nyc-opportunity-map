@@ -1,48 +1,27 @@
 import type { AtlasLayerContract } from "./types";
 
-/** Shared layer intent for city map modules and the national overview. */
+/** Shared intent for City Atlas map and relationship layers. */
 export const ATLAS_LAYER_CONTRACTS: readonly AtlasLayerContract[] = [
   {
-    id: "event-clusters",
-    sourceId: "atlas-events",
+    id: "event-contours",
+    input: "filtered-events",
     purpose:
-      "Selectable event count clusters with individual markers at close zoom.",
-    maxZoom: 9,
-  },
-  {
-    id: "event-points",
-    sourceId: "atlas-individual-events",
-    purpose: "Selectable individual synthetic event locations.",
-  },
-  {
-    id: "event-heatmap",
-    sourceId: "atlas-density",
-    purpose:
-      "Relative spatial concentration for selected time and industry filters; not a measured geographic density.",
-    minZoom: 5,
-    maxZoom: 12,
+      "Count-labeled activity cells aggregated from filtered demo records; no continuous surface is inferred.",
   },
   {
     id: "city-activity",
-    sourceId: "atlas-cities",
-    purpose: "Filtered event volume by configured city, never a quality score.",
+    input: "city-counts",
+    purpose: "Filtered event counts by city, never a quality score.",
   },
   {
     id: "city-flow",
-    sourceId: "atlas-flow",
+    input: "explicit-event-links",
     purpose:
-      "Explicit program, organizer, series, and temporal event relationships.",
+      "Explicit synthetic organizer, series, and cross-city program links.",
   },
   {
-    id: "activity-columns",
-    sourceId: "atlas-columns",
-    purpose:
-      "Extruded event counts aggregated by illustrative area and industry.",
-  },
-  {
-    id: "opportunity-network",
-    sourceId: "atlas-network-events",
-    purpose:
-      "Synthetic organizer, company, learning, career, and event relationships.",
+    id: "activity-towers",
+    input: "filtered-events",
+    purpose: "Extruded columns scaled to filtered event counts.",
   },
 ] as const;

@@ -21,6 +21,9 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@deck.gl/aggregation-layers": "^9.4.2",
+    "@deck.gl/layers": "^9.4.2",
+    "@deck.gl/maplibre": "^9.4.2",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "drizzle-orm": "^0.45.4",

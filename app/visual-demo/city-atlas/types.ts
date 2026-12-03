@@ -27,7 +27,7 @@ export interface AtlasEvent {
   timeZone: string;
   organizer: string;
   eventType: EventType;
-  source: { name: string; url: string };
+  source: { name: string; url: string | null };
   verificationState: VerificationState;
   venueLabel: string;
   illustrativeArea: string;
@@ -41,15 +41,11 @@ export interface AtlasEvent {
     careerOpportunity: string;
     relatedEventIds: string[];
   };
-  registrationUrl: string;
   description: string;
 }
 
 export type AtlasConnectionType =
-  | "shared-organizer"
-  | "conference-series"
-  | "cross-city-program"
-  | "temporal-transition";
+  "shared-organizer" | "conference-series" | "cross-city-program";
 
 export interface AtlasConnection {
   id: string;
@@ -60,32 +56,28 @@ export interface AtlasConnection {
   industry: Industry;
 }
 
+export interface ActivityColumn {
+  id: string;
+  cityId: CityId;
+  area: string;
+  industry: Industry;
+  count: number;
+  heightMeters: number;
+  position: [longitude: number, latitude: number];
+  eventIds: string[];
+}
+
 export interface DailyActivity {
   dateKey: string;
   eventCount: number;
 }
 
 export type ActivityWindowDays = 7 | 30 | 90;
-export type ActivityMode =
-  "events" | "clusters" | "heatmap" | "flow" | "columns" | "network";
+export type ActivityMode = "contours" | "flow" | "towers";
 
 export interface AtlasLayerContract {
-  id:
-    | "event-clusters"
-    | "event-points"
-    | "event-heatmap"
-    | "city-activity"
-    | "city-flow"
-    | "activity-columns"
-    | "opportunity-network";
-  sourceId:
-    | "atlas-events"
-    | "atlas-individual-events"
-    | "atlas-density"
-    | "atlas-flow"
-    | "atlas-columns"
-    | "atlas-network-events"
-    | "atlas-cities";
+  id: "event-contours" | "city-activity" | "city-flow" | "activity-towers";
+  input: "filtered-events" | "city-counts" | "explicit-event-links";
   purpose: string;
   minZoom?: number;
   maxZoom?: number;

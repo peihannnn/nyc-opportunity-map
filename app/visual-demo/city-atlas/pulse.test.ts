@@ -21,7 +21,7 @@ function event(overrides: Partial<AtlasEvent> = {}): AtlasEvent {
     timeZone: "America/New_York",
     organizer: "Demo organizer",
     eventType: "workshop",
-    source: { name: "Demo fixture", url: "https://example.org/demo" },
+    source: { name: "Demo fixture", url: null },
     verificationState: "synthetic-demo",
     venueLabel: "Illustrative demo venue",
     illustrativeArea: "Demo area",
@@ -35,7 +35,6 @@ function event(overrides: Partial<AtlasEvent> = {}): AtlasEvent {
       careerOpportunity: "Demo career opportunity",
       relatedEventIds: [],
     },
-    registrationUrl: "https://example.org/demo-event",
     description: "Synthetic fixture only.",
     ...overrides,
   };

@@ -123,7 +123,7 @@ export function buildAtlasDemoEvents(now = new Date()): AtlasEvent[] {
           eventType: EVENT_TYPES[index % EVENT_TYPES.length],
           source: {
             name: "City Atlas synthetic fixture",
-            url: "https://example.org/demo-source",
+            url: null,
           },
           verificationState: "synthetic-demo",
           venueLabel: `Illustrative map point · ${cityLabel}`,
@@ -132,7 +132,6 @@ export function buildAtlasDemoEvents(now = new Date()): AtlasEvent[] {
             anchor.coordinates[0] + jitter[0],
             anchor.coordinates[1] + jitter[1],
           ],
-          registrationUrl: "https://example.org/demo-event",
           description: `Fictional ${industry.toLowerCase()} event placed near ${anchor.name} to demonstrate the City Atlas. This is not a real listing or venue.`,
         } satisfies Omit<AtlasEvent, "network">;
       });

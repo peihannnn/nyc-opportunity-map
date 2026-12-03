@@ -60,11 +60,12 @@ export default function LivingNycExperience() {
         map = new Map({
           container: mapEl.current,
           style: "https://tiles.openfreemap.org/styles/dark",
-          center: [-73.96, 40.724],
-          zoom: 10,
-          pitch: 0,
-          bearing: 0,
-          maxPitch: 70,
+          // Keep the selected demo signal visible and meet building tile minzoom.
+          center: demoSignals[0].coordinates,
+          zoom: 13.1,
+          pitch: 62,
+          bearing: -14,
+          maxPitch: 72,
           attributionControl: false,
           cooperativeGestures: true,
         });
@@ -93,18 +94,10 @@ export default function LivingNycExperience() {
           clearTimeout(timeout);
           setMapReady(true);
           setMapError(null);
-          // First establish a working base map. Decorative and data layers are
-          // optional enhancements; errors in them must not blank the map.
-          map.easeTo({
-            pitch: 58,
-            bearing: -18,
-            duration: window.matchMedia("(prefers-reduced-motion: reduce)")
-              .matches
-              ? 0
-              : 1000,
-          });
+          // Keep the map usable even if optional editorial layers fail.
           try {
             const styleLayers = map.getStyle().layers ?? [];
+            tuneEditorialStyle(map, styleLayers);
             const labelLayer = styleLayers.find(
               (layer) => layer.type === "symbol",
             )?.id;
@@ -119,18 +112,20 @@ export default function LivingNycExperience() {
                   source: "openmaptiles",
                   "source-layer": "building",
                   type: "fill-extrusion",
-                  minzoom: 13,
+                  minzoom: 12,
                   paint: {
                     "fill-extrusion-color": [
                       "interpolate",
                       ["linear"],
                       ["get", "render_height"],
                       0,
-                      "#21303b",
-                      120,
-                      "#49535b",
-                      500,
-                      "#91836f",
+                      "#77828a",
+                      18,
+                      "#b0aa9e",
+                      90,
+                      "#d0c7b8",
+                      300,
+                      "#e0d7c9",
                     ],
                     "fill-extrusion-height": [
                       "coalesce",
@@ -142,7 +137,7 @@ export default function LivingNycExperience() {
                       ["get", "render_min_height"],
                       0,
                     ],
-                    "fill-extrusion-opacity": 0.82,
+                    "fill-extrusion-opacity": 0.96,
                     "fill-extrusion-vertical-gradient": true,
                   },
                 },
@@ -163,9 +158,9 @@ export default function LivingNycExperience() {
                   ["linear"],
                   ["zoom"],
                   8,
-                  10,
+                  8,
                   14,
-                  15,
+                  13,
                 ],
                 "circle-color": [
                   "match",
@@ -176,8 +171,8 @@ export default function LivingNycExperience() {
                   "#77c6b3",
                   "#ee775e",
                 ],
-                "circle-opacity": 0.22,
-                "circle-blur": 0.6,
+                "circle-opacity": 0.16,
+                "circle-blur": 0.45,
               },
             });
             map.addLayer({
@@ -190,9 +185,9 @@ export default function LivingNycExperience() {
                   ["linear"],
                   ["zoom"],
                   8,
-                  4.5,
+                  4,
                   14,
-                  7,
+                  6,
                 ],
                 "circle-color": [
                   "match",
@@ -203,14 +198,56 @@ export default function LivingNycExperience() {
                   "#77c6b3",
                   "#ee775e",
                 ],
-                "circle-stroke-color": "#101820",
-                "circle-stroke-width": 2,
+                "circle-stroke-color": "#f3efe5",
+                "circle-stroke-width": 1.5,
+              },
+            });
+            map.addLayer({
+              id: "demo-signal-selection-ring",
+              source: "demo-signals",
+              type: "circle",
+              filter: ["==", ["get", "id"], selected.id],
+              paint: {
+                "circle-radius": [
+                  "interpolate",
+                  ["linear"],
+                  ["zoom"],
+                  8,
+                  8,
+                  14,
+                  12,
+                ],
+                "circle-color": "rgba(0,0,0,0)",
+                "circle-stroke-color": "#f3efe5",
+                "circle-stroke-width": 1.25,
+                "circle-stroke-opacity": 0.86,
+              },
+            });
+            map.addLayer({
+              id: "demo-signal-label",
+              source: "demo-signals",
+              type: "symbol",
+              filter: ["==", ["get", "id"], selected.id],
+              layout: {
+                "text-field": ["get", "title"],
+                "text-font": ["Noto Sans Regular"],
+                "text-size": 11,
+                "text-offset": [0, 1.65],
+                "text-anchor": "top",
+                "text-max-width": 16,
+                "text-allow-overlap": true,
+              },
+              paint: {
+                "text-color": "#27333a",
+                "text-halo-color": "#f3efe5",
+                "text-halo-width": 1.6,
+                "text-halo-blur": 0.4,
               },
             });
             map.on("click", "demo-signal-dot", (event) => {
               const id = event.features?.[0]?.properties?.id;
               const match = demoSignals.find((item) => item.id === id);
-              if (match) setSelected(match);
+              if (match) focusSignal(match, map);
             });
             map.on("mouseenter", "demo-signal-dot", () => {
               map!.getCanvas().style.cursor = "pointer";
@@ -248,9 +285,9 @@ export default function LivingNycExperience() {
       if (location)
         mapRef.current.flyTo({
           center: location.coordinates,
-          zoom: 12,
-          pitch: 58,
-          bearing: -18,
+          zoom: 12.7,
+          pitch: 61,
+          bearing: -14,
           duration: window.matchMedia("(prefers-reduced-motion: reduce)")
             .matches
             ? 0
@@ -258,10 +295,10 @@ export default function LivingNycExperience() {
         });
     } else if (mapRef.current && borough === "All NYC") {
       mapRef.current.flyTo({
-        center: [-73.96, 40.724],
-        zoom: 10.4,
-        pitch: 58,
-        bearing: -18,
+        center: demoSignals[0].coordinates,
+        zoom: 13.1,
+        pitch: 61,
+        bearing: -14,
         duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
           ? 0
           : 1100,
@@ -269,13 +306,35 @@ export default function LivingNycExperience() {
     }
   }, [visible, borough]);
 
-  function focusSignal(item: DemoSignal) {
+  useEffect(() => {
+    if (
+      visible.length > 0 &&
+      !visible.some((item) => item.id === selected.id)
+    ) {
+      focusSignal(visible[0]);
+    }
+  }, [visible, selected.id]);
+
+  function focusSignal(
+    item: DemoSignal,
+    targetMap: MapLibreMap | null = mapRef.current,
+  ) {
     setSelected(item);
-    mapRef.current?.flyTo({
+    if (targetMap?.getLayer("demo-signal-selection-ring")) {
+      targetMap.setFilter("demo-signal-selection-ring", [
+        "==",
+        ["get", "id"],
+        item.id,
+      ]);
+    }
+    if (targetMap?.getLayer("demo-signal-label")) {
+      targetMap.setFilter("demo-signal-label", ["==", ["get", "id"], item.id]);
+    }
+    targetMap?.flyTo({
       center: item.coordinates,
-      zoom: 13.5,
-      pitch: 62,
-      bearing: -18,
+      zoom: 14.1,
+      pitch: 64,
+      bearing: -14,
       duration: window.matchMedia("(prefers-reduced-motion: reduce)").matches
         ? 0
         : 1100,
@@ -397,7 +456,7 @@ export default function LivingNycExperience() {
         <div className="detail-index">
           <span>{selected.signal}</span>
           <button
-            onClick={() => setSelected(visible[0] ?? demoSignals[0])}
+            onClick={() => focusSignal(visible[0] ?? demoSignals[0])}
             aria-label="Reset selected signal"
           >
             ↗
@@ -461,7 +520,84 @@ function featureCollection(signals: DemoSignal[]) {
     features: signals.map((item) => ({
       type: "Feature" as const,
       geometry: { type: "Point" as const, coordinates: item.coordinates },
-      properties: { id: item.id, signal: item.signal, kind: item.kind },
+      properties: {
+        id: item.id,
+        signal: item.signal,
+        kind: item.kind,
+        title: item.title,
+      },
     })),
   };
+}
+
+function tuneEditorialStyle(
+  map: MapLibreMap,
+  layers: NonNullable<ReturnType<MapLibreMap["getStyle"]>["layers"]>,
+) {
+  const paint: Record<string, Record<string, unknown>> = {
+    background: { "background-color": "#b8b5ac" },
+    water: { "fill-color": "#607782" },
+    landuse_residential: { "fill-color": "#c5c0b5", "fill-opacity": 0.72 },
+    landuse_park: { "fill-color": "#9aa18f", "fill-opacity": 0.92 },
+    landcover_wood: { "fill-color": "#87917f", "fill-opacity": 0.8 },
+    waterway: { "line-color": "#788b91" },
+    building: {
+      "fill-color": "#aaa69d",
+      "fill-outline-color": "#989a98",
+    },
+    highway_path: { "line-color": "#b1aa9d", "line-opacity": 0.7 },
+    highway_minor: { "line-color": "#e2ddd2", "line-opacity": 0.96 },
+    highway_major_casing: { "line-color": "#9b9a94", "line-opacity": 0.8 },
+    highway_major_inner: { "line-color": "#e9e3d8" },
+    highway_motorway_casing: { "line-color": "#858c8d" },
+    highway_motorway_inner: { "line-color": "#d2c9ba" },
+    highway_motorway_subtle: { "line-color": "#a5a298" },
+    railway: { "line-color": "#858b8b", "line-width": 1.5 },
+    railway_minor: { "line-color": "#a2a49d", "line-width": 1.1 },
+    water_name: { "text-color": "#dce1df", "text-halo-color": "#607782" },
+    place_city_large: {
+      "text-color": "#354148",
+      "text-halo-color": "#d3cfc4",
+      "text-halo-width": 1.6,
+    },
+    place_city: {
+      "text-color": "#465057",
+      "text-halo-color": "#d3cfc4",
+      "text-halo-width": 1.5,
+    },
+    place_town: {
+      "text-color": "#596168",
+      "text-halo-color": "#d3cfc4",
+      "text-halo-width": 1.4,
+    },
+    place_suburb: {
+      "text-color": "#5b6265",
+      "text-halo-color": "#d3cfc4",
+      "text-halo-width": 1.3,
+    },
+  };
+  const quietLayers = new Set([
+    "road_oneway",
+    "road_oneway_opposite",
+    "highway_name_other",
+    "highway_name_motorway",
+    "place_other",
+    "place_village",
+    "place_state",
+    "place_country_other",
+    "place_country_minor",
+    "place_country_major",
+  ]);
+  for (const layer of layers) {
+    if (quietLayers.has(layer.id)) {
+      map.setLayoutProperty(layer.id, "visibility", "none");
+    }
+    for (const [property, value] of Object.entries(paint[layer.id] ?? {})) {
+      try {
+        map.setPaintProperty(layer.id, property as never, value as never);
+      } catch {
+        // A style-version property mismatch must not prevent the base map.
+      }
+    }
+  }
 }
