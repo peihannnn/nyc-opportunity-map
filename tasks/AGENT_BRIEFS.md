@@ -129,76 +129,190 @@ Finish with a two-sentence gap statement.
 
 ---
 
-## Step 4 — YOU: time study (about 2 hours)
+## Step 4 — SKIPPED: manual time study
 
-The agent can't do this one for you; the point is first-hand numbers. Use the
-template in `docs/RESEARCH_PLAN.md` Part 1b on 10 programs from the source
-inventory. Save the results as `docs/research/TIME_STUDY.md`.
-
----
-
-## Brief 5 — Labeling guide + eval set scaffolding (agent)
-
-```text
-Task: prepare the extraction eval set. Read docs/research/SOURCE_INVENTORY.md
-and docs/research/PROBLEM_EVIDENCE.md first.
-
-IMPORTANT: lib/intelligence/ already exists (capture.ts, contracts.ts,
-diff.ts, pipeline.ts, adapters/). Read it first. Reuse its capture and
-snapshot logic for step 2 instead of writing a parallel implementation.
-
-1. Write evals/LABELING_GUIDE.md: rules for each must-be-right field
-   (date formats and rolling deadlines, age ranges like "14–24" vs "under 25",
-   hourly pay vs stipend vs free, what counts as a direct apply URL, how to
-   label a page that lists multiple programs, when a field is "absent").
-2. Write scripts/eval/capture-pages.ts: given a list of URLs in
-   evals/pages.json, fetch each page and save the raw body plus metadata
-   (url, fetched_at, content_type, sha256) under evals/snapshots/. Respect
-   robots.txt, one request at a time, timeout 15s. PDFs saved as-is.
-3. Create evals/labels/ with one JSON template per captured page following
-   the schema: { field: { value | "absent", evidence_quote } }.
-   Leave values EMPTY — I label them by hand.
-4. Add unit tests for the capture script (mock fetch). Run all checks.
-```
-
-**YOU afterwards:** fill in about 30 label files by hand (about 3 hours). Your
-labels are the ground truth, so don't let an agent fill them in.
+Replaced on 2026-12-03 by building on open data first. The time study can be
+added later if you want a "before" number for the case study.
 
 ---
 
-## Brief 6 — Extraction + eval harness (agent)
+## Data decision: two NYC Open Data sources (chosen 2026-12-03)
+
+Product framing: **"Paid City jobs and funded training in NYC: what you can
+apply for now, and what it costs."** Source A is time-boxed (deadlines);
+source B is an evergreen catalog (no deadlines).
+
+### Source A: Jobs NYC Postings
+
+Verified 2026-12-03 via the Socrata API (dataset id `kpav-sd4t`, owner DCAS,
+updated weekly, last update 2026-12-01, no auth needed for read access).
+Endpoint: `https://data.cityofnewyork.us/resource/kpav-sd4t.json`
+
+**Why it fits:** real, current NYC City job postings with structured fields for
+`post_until` (deadline), `salary_range_from/to` + `salary_frequency` (pay),
+`career_level`, `full_time_part_time_indicator`, `residency_requirement`,
+`to_apply` (how to apply), `hours_shift`, plus free text in `job_description`,
+`minimum_qual_requirements`, `preferred_skills`, `additional_information`.
+
+**Facts that shape the design (all verified):**
+
+- `career_level` values: Student (74 total, 27 open now), Entry-Level (296
+  total, 114 open now), plus Experienced, Manager, Executive.
+- `posting_type` is `Internal` or `External`. About half of Student/Entry-Level
+  rows are **Internal** (City employees only). Public listings must use
+  **External only**.
+- `post_until` is a **text** field like `18-DEC-2026`, not an ISO date, and a few
+  rows are null. Parsing and null handling are part of the job.
+- Eligibility (for example "matriculation at an accredited college") is only in
+  free text. That is the LLM extraction target.
+- There is no age field and no verified apply URL column. `to_apply` is text
+  that must be read, not assumed to be a link. Age stays "Not confirmed" unless
+  the text states it.
+
+### Source B: SBS Courses/Training Provider Listing
+
+Verified 2026-12-03 (dataset id `fgq8-am2v`, owner Dept. of Small Business
+Services, updated 2026-11-23, 395 rows). Endpoint:
+`https://data.cityofnewyork.us/resource/fgq8-am2v.json`
+
+Fields: `organization_name`, `course_name`, `coursedescription`, `keywords`,
+`cost_total`, `cost_includes`, `duration`, `duration_unit`, `numhours`,
+`prerequisites`, `delivery_method`, `schedule`, `financial_aid_services`,
+`is_sbs`, `is_hra`, `borough`, `neighborhood`, `address1`, `zip_code`,
+`website`, `phone1`.
+
+Design facts (verified):
+
+- **No unique id column.** Build a stable key from a hash of normalized
+  `organization_name` + `course_name` + `address1`.
+- **No deadline, no age field, no apply URL.** Enrollment is rolling and
+  `schedule` often says "Check with school". These stay "Not confirmed". The
+  `website` field is the school's site, not a course application link.
+- `prerequisites` contains raw HTML (for example `<p>...`). Strip tags before
+  display or extraction, and keep the raw value in the snapshot.
+- `cost_total` is text (for example "3500"); `cost_includes` is a text blob.
+  Normalize cost to a number only when parsing is unambiguous.
+- `is_sbs` marks courses where a City training-grant voucher covers the cost.
+  Never describe a course as "free" unless the data says so.
+- **Personal data:** the dataset has `contact_firstname`, `contact_lastname` and
+  `fax`. Do NOT store or display them. Use organization-level fields only.
+
+**Honest scope change:** this is NYC City government student and entry-level
+jobs (College Aide, entry-level titles), not the 14–24 SYEP program audience.
+SYEP / Ladders / Kingsborough / BPL LevelUP (HTML and PDF pages from
+`docs/research/SOURCE_INVENTORY.md`) become the **second source** later, to
+show format diversity. Product framing for now: "paid City jobs and student
+positions you can apply to right now, with verified deadlines."
+
+---
+
+## Brief 4 — Open-data ingestion (agent)
 
 ```text
-Task: build the LLM extraction step and the eval runner.
+Task: ingest the NYC Open Data "Jobs NYC Postings" dataset (id kpav-sd4t)
+into the existing intelligence pipeline.
 
-IMPORTANT: read lib/intelligence/ first (contracts.ts, pipeline.ts,
-adapters/). Extraction must plug into the existing pipeline and candidate
-contracts. Do not create a parallel pipeline. If the contracts need a
-change, propose it and stop for my approval before editing.
+IMPORTANT: read lib/intelligence/ first (contracts.ts, capture.ts, diff.ts,
+pipeline.ts, ingest.ts, adapters/) and .kiro/specs/opportunity-intelligence-
+data-foundation. Reuse its snapshot/candidate/diff concepts. Do not create a
+parallel pipeline. If the contracts must change, propose the change and stop
+for my approval.
 
-1. lib/intelligence/extract.ts (new file): takes a snapshot (text or PDF) and returns a
-   zod-validated object. Every field = { value, evidence_quote } or
-   "Not confirmed". Use the LLM provider's structured output / JSON schema
-   mode. The model id and API key come from env vars; never hard-code keys.
-2. Deterministic validation after the LLM: evidence_quote must appear in the
-   source text (normalized whitespace) or the field becomes "Not confirmed";
-   dates must parse; URLs must be absolute https; age ranges must be within 10–30.
-3. scripts/eval/run.ts: run extraction over evals/snapshots/, compare against
-   evals/labels/, and print per-field: accuracy on stated fields, abstention
-   accuracy (correctly "Not confirmed" when label is absent), evidence
-   validity, plus mean cost and latency per page. Write
-   evals/results/<timestamp>.json and a failure log with a category per miss.
-4. Unit tests for validation logic (no network). Run all checks.
+1. Adapters: lib/intelligence/adapters/jobs-nyc.ts (source A) and
+   lib/intelligence/adapters/sbs-courses.ts (source B, see the facts under
+   Source B in this file: stable hash key, strip HTML from prerequisites,
+   drop contact name/fax fields, no deadline). Source A details: Fetch with the Socrata JSON
+   API using $where for posting_type='External' AND career_level in
+   ('Student','Entry-Level'). Page with $limit/$offset, send a descriptive
+   User-Agent, timeout 20s, retry with backoff on 5xx. No auth.
+2. Immutable snapshot: store the raw JSON response body, request URL,
+   fetched_at, and sha256 for every fetch.
+3. Normalize to a candidate: job_id, agency, business_title, career_level,
+   pay (from, to, frequency), employment type, work_location, residency text,
+   post_until parsed to an ISO date (the source is text like "18-DEC-2026";
+   null or unparseable becomes "Not confirmed", never a guess), raw free-text
+   fields kept verbatim, and source URL per job_id.
+4. Deterministic diff against the previous snapshot by job_id: new, closed
+   (no longer returned or post_until passed), changed (list the changed
+   fields, flag deadline/pay changes as material).
+5. Unit tests with a small committed fixture of 5-10 REAL rows fetched from the
+   API (include one null post_until and one odd salary). Tests must not hit the
+   network.
+6. scripts/ingest-open-data.ts running both adapters and printing per-source
+   counts (fetched, new, changed, closed, Not confirmed deadlines; for source B
+   also courses with empty prerequisites and unparseable cost).
+
+Run typecheck, lint, tests, build and report honestly.
 ```
 
-**Review checklist:** run `scripts/eval/run.ts` yourself and read 5 failures by
-hand. Are the failure categories correct?
+**Review checklist:** the fixture rows are real, the Internal filter is
+present, and null deadlines stay "Not confirmed".
+
+---
+
+## Brief 5 — LLM extraction from free text (agent)
+
+```text
+Task: extract eligibility facts the dataset does not structure, from
+job_description, minimum_qual_requirements, preferred_skills,
+additional_information and to_apply.
+
+Source A fields: education_requirement (for example "enrolled at an accredited
+college"), minimum_age (only if the text states one), documents_or_materials,
+how_to_apply (text as written), residency_required (yes/no/unclear),
+and any stated schedule detail.
+Source B fields: prerequisites_summary, education_or_license_required,
+cost_total_usd (only if the text is unambiguous), cost_includes_summary,
+financial_aid_available (yes/no/unclear, with the quote), delivery_method.
+
+Rules:
+- Every extracted field is { value, evidence_quote } or "Not confirmed".
+- Deterministic validation after the LLM: evidence_quote must appear in the
+  source text after whitespace normalization, or the field is downgraded to
+  "Not confirmed". minimum_age must be an integer 14-30.
+- Model id and API key come from environment variables. Never hard-code or
+  print keys. Use the provider's structured-output / JSON-schema mode and a
+  zod schema.
+- Put it in lib/intelligence/extract.ts and plug it into the pipeline from
+  Brief 4. Do not call the network in unit tests (mock the model).
+- Log tokens, cost estimate and latency per posting.
+
+Run typecheck, lint, tests, build and report honestly.
+```
+
+---
+
+## Brief 6 — Eval harness (agent)
+
+```text
+Task: build the eval runner. The ground-truth labels are written BY ME, not by
+you.
+
+1. scripts/eval/sample.ts: pick 25 cases from the latest snapshots, 15 from
+   source A (external Student/Entry-Level) and 10 from source B (stable seed, include some null-deadline rows and some
+   with empty minimum_qual_requirements) and write evals/cases/<job_id>.json
+   containing the source text plus an EMPTY label template per field:
+   { value | "absent", evidence_quote }.
+2. evals/LABELING_GUIDE.md: short rules for each field (what counts as
+   "absent", how to treat "or equivalent" wording, ranges, multiple levels in
+   one posting).
+3. scripts/eval/run.ts: run extraction over labeled cases only and print
+   per-field accuracy on stated fields, abstention accuracy (correctly "Not
+   confirmed" when the label is absent), evidence validity, and mean cost and
+   latency. Write evals/results/<timestamp>.json plus a failure log with a
+   category for each miss.
+4. Tests for scoring logic (no network). Run all checks.
+```
+
+**YOU afterwards:** label the 25 cases by hand (about 45 minutes; shorter than
+the old 30-page plan because each case is a short posting). Do not let an agent
+fill in labels.
 
 ---
 
 ## Later briefs (write them once Brief 6 works)
 
-7. Snapshot + diff + review queue in `/admin` (reuse the existing intelligence
+7. Review queue in `/admin` (reuse the existing intelligence
    tables from `.kiro/specs/opportunity-intelligence-data-foundation`)
 8. Public mobile flow: Open now / Closing soon / Opening soon, detail page
    checklist, .ics download
