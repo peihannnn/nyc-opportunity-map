@@ -42,7 +42,7 @@ import { NYC_CENTER, NYC_DEFAULT_ZOOM, type LocatedEntry } from "@/lib/map/geo";
  * Clicking a borough polygon selects it (via `onSelectBorough`); clicking the
  * already-selected borough clears the selection. The parent mirrors the
  * selection into the URL `borough` filter, so selection stays in sync across
- * the Directory / Map / Comparison views. The map is a convenience pointer
+ * the Directory and Map views. The map is a convenience pointer
  * control; the parent also renders keyboard-operable borough buttons so the
  * feature never depends on clicking an SVG path.
  *

@@ -30,7 +30,6 @@ Opportunity Map creates one exploration layer with three principles:
 - Filters for borough, category, life stage, and cost
 - Detailed program pages with eligibility notes and source records
 - NYC map with verified markers and an accessible list fallback
-- Borough-by-category comparison with explicit coverage limitations
 - Data-source and methodology documentation
 - Authenticated curator create/edit workflow
 - Verification and stale-data thresholds
@@ -41,13 +40,13 @@ decisions, tradeoffs, architecture, measurement plan, and roadmap.
 
 ## Product decisions and tradeoffs
 
-| Decision                                 | Why                                                              | Tradeoff                                                            |
-| ---------------------------------------- | ---------------------------------------------------------------- | ------------------------------------------------------------------- |
-| No composite opportunity score           | Catalog coverage cannot support a defensible ranking of boroughs | The comparison view is less reductive but requires more explanation |
-| No public user accounts                  | Visitors can explore without disclosing personal information     | Saved preferences and cross-device personalization are deferred     |
-| Only verified coordinates become markers | A borough centroid would create false geographic precision       | Some programs appear only in the accessible text alternative        |
-| Hidden and retired lifecycle states      | Records can leave public results without erasing history         | Curation requires an explicit operating workflow                    |
-| Shared seed and admin validation         | Imported and curator-created records follow the same rules       | The schema is intentionally constrained in V1                       |
+| Decision                                 | Why                                                              | Tradeoff                                                        |
+| ---------------------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------- |
+| No composite opportunity score           | Catalog coverage cannot support a defensible ranking of boroughs | The map presents counts with explicit coverage limits           |
+| No public user accounts                  | Visitors can explore without disclosing personal information     | Saved preferences and cross-device personalization are deferred |
+| Only verified coordinates become markers | A borough centroid would create false geographic precision       | Some programs appear only in the accessible text alternative    |
+| Hidden and retired lifecycle states      | Records can leave public results without erasing history         | Curation requires an explicit operating workflow                |
+| Shared seed and admin validation         | Imported and curator-created records follow the same rules       | The schema is intentionally constrained in V1                   |
 
 ## Architecture
 
@@ -58,8 +57,7 @@ Explorer
             └─ protected query layer
                  └─ PostgreSQL + row-level security
                       ├─ Directory
-                      ├─ Map + accessible list
-                      └─ Borough comparison
+                      └─ Map + accessible list
 
 Curator
   └─ Supabase authentication
@@ -91,7 +89,6 @@ entry. Blocks, rate limits, timeouts, and server errors never do.
 - PostgreSQL and Supabase
 - Drizzle ORM and versioned migrations
 - Leaflet / React Leaflet with OpenStreetMap tiles
-- Recharts with a semantic-table alternative
 - Vitest and fast-check property-based tests
 - Row-level security for public and curator access boundaries
 
@@ -196,7 +193,7 @@ development seed when finished; do not point them at a shared database.
 
 Implemented:
 
-- Public directory, details, map, and comparison views
+- Public directory, details, and map views
 - Transparent data methodology and freshness messaging
 - Authentication foundation and curator create/edit forms
 - Actionable status, deadline, next-step, schedule, format, and compensation
@@ -223,7 +220,7 @@ Development now runs as two coordinated tracks:
   normalized candidates, deterministic material-change detection, curator
   approval, verified inventory, transparent matching, and later AI assistance.
 - **Visual Experience:** an NYC visual system, approved Opportunity Pulse,
-  decision-oriented cards, an accessible MapLibre proof of concept, and later a
+  decision-oriented cards, the accessible Leaflet map, and later a
   privacy-safe personal radar.
 
 Both tracks begin behind an earlier CI quality gate. See
@@ -242,7 +239,7 @@ opportunity, neighborhood quality, or need.
 
 ```text
 app/                 Next.js routes and server actions
-components/          Public, map, comparison, admin, and site UI
+components/          Public, map, admin, and site UI
 data/                Validated development seed dataset
 docs/                Local development and auth documentation
 lib/                 Query, validation, authorization, and domain logic

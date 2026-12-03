@@ -78,7 +78,7 @@ export const entries = pgTable("entries", {
 });
 
 /**
- * ContextIndicator — supporting indicators for the Comparison View.
+ * ContextIndicator — stored supporting borough indicators.
  *
  * `published_at` is stored as a plain ISO 8601 date string (text), per the
  * design, not as a timestamp.

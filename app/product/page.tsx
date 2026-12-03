@@ -18,7 +18,7 @@ const DECISIONS = [
   {
     title: "No opportunity score",
     choice:
-      "The comparison view uses plain catalog counts and context instead of ranking boroughs with a composite index.",
+      "The map shows plain catalog counts with coverage context instead of ranking boroughs with a composite index.",
     tradeoff:
       "The product avoids a simple headline number in exchange for a more honest representation of incomplete coverage.",
   },
@@ -52,7 +52,7 @@ const DELIVERY_STAGES = [
   {
     label: "Publish",
     detail:
-      "The public query layer excludes hidden and retired records before directory, map, or comparison views receive data.",
+      "The public query layer excludes hidden and retired records before directory or map views receive data.",
   },
   {
     label: "Maintain",
@@ -202,7 +202,7 @@ export default function ProductStoryPage() {
                 Architecture at a glance
               </p>
               <h2 className="mt-2 text-3xl font-bold tracking-tight">
-                One data model, three public views, two trust boundaries.
+                One data model, two public views, two trust boundaries.
               </h2>
               <p className="mt-4 leading-7 text-slate-300">
                 Public exploration stays read-only. Curator mutations pass
@@ -216,7 +216,7 @@ export default function ProductStoryPage() {
                 items={[
                   "URL search and filters",
                   "Protected query layer",
-                  "Directory · Map · Comparison",
+                  "Directory · Map",
                 ]}
               />
               <ArchitectureLane

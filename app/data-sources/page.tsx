@@ -128,10 +128,10 @@ export default function DataSourcesPage() {
         <p>
           It does <strong>not</strong> calculate or claim any &ldquo;opportunity
           score,&rdquo; social-mobility index, or ranking of neighborhoods or
-          boroughs. When a map or comparison shows how many programs are listed
-          in an area, that is a count of what we have cataloged from available
-          public data &mdash; nothing more. Fewer listed programs does not mean
-          fewer real opportunities exist.
+          boroughs. When the map shows how many programs are listed in an area,
+          that is a count of what we have cataloged from available public data
+          &mdash; nothing more. Fewer listed programs does not mean fewer real
+          opportunities exist.
         </p>
       </Section>
 
@@ -254,9 +254,9 @@ export default function DataSourcesPage() {
             opportunity score, index, or ranking of neighborhoods or boroughs.
           </li>
           <li>
-            Resource counts on any map or comparison are plain counts of listed
-            programs, shown with a disclaimer that they reflect available public
-            data, not the true number of opportunities.
+            Resource counts on the map are plain counts of listed programs,
+            shown with a disclaimer that they reflect available public data, not
+            the true number of opportunities.
           </li>
           <li>
             Every entry and every supporting data point shows its source
