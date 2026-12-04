@@ -1,6 +1,9 @@
 import { z } from "zod";
 
 import {
+  MAX_AGE,
+  MIN_AGE,
+  MIN_QUOTE_CHARS,
   NOT_CONFIRMED,
   SOURCE_SPECS,
   type ExtractedField,
@@ -15,7 +18,7 @@ import {
 
 // ----------------------------------------------------------------- labels ---
 
-const LabelSchema = z.discriminatedUnion("status", [
+export const LabelSchema = z.discriminatedUnion("status", [
   z.object({ status: z.literal("unlabeled") }),
   z.object({ status: z.literal("absent") }),
   z.object({
@@ -38,6 +41,44 @@ export type EvalCase = z.infer<typeof EvalCaseSchema>;
 
 function normalize(value: string): string {
   return value.normalize("NFKC").replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Checks one label against its case: the field exists, the value fits the
+ * field's type, and the quote appears in the source text. Returns a short,
+ * human-readable problem, or null when the label is valid. Used by the eval
+ * and by the local labeling tool, so both apply the same rules.
+ */
+export function validateLabel(
+  evalCase: Pick<EvalCase, "sourceKind" | "inputs">,
+  field: string,
+  label: Label,
+): string | null {
+  const spec = SOURCE_SPECS[evalCase.sourceKind].fields[field];
+  if (!spec) return `${field} is not a field of ${evalCase.sourceKind}`;
+  if (label.status !== "stated") return null;
+  const value = label.value;
+  if (spec.kind === "age") {
+    if (typeof value !== "number" || !Number.isInteger(value))
+      return `${field}: value must be a whole number`;
+    if (value < MIN_AGE || value > MAX_AGE)
+      return `${field}: value must be between ${MIN_AGE} and ${MAX_AGE}`;
+  } else if (spec.kind === "usd") {
+    if (typeof value !== "number" || !(value > 0))
+      return `${field}: value must be a positive number`;
+  } else if (spec.kind === "yesno") {
+    if (value !== "yes" && value !== "no")
+      return `${field}: value must be "yes" or "no"`;
+  } else if (typeof value !== "string" || !value.trim())
+    return `${field}: value must be a short phrase`;
+  const quote = normalize(label.evidence_quote);
+  if (quote.length < MIN_QUOTE_CHARS)
+    return `${field}: quote must be at least ${MIN_QUOTE_CHARS} characters`;
+  const found = Object.values(evalCase.inputs).some((text) =>
+    normalize(text).includes(quote),
+  );
+  if (!found) return `${field}: label quote is not in the source text (typo?)`;
+  return null;
 }
 
 /** Template with every field unlabeled, written by the sampler. */
@@ -81,18 +122,8 @@ export function checkCase(raw: unknown): CaseReadiness {
       return { ready: false, caseId: id, reason: `missing label ${field}` };
     if (label.status === "unlabeled") continue;
     labeledFields.push(field);
-    if (label.status === "stated") {
-      const quote = normalize(label.evidence_quote);
-      const found = Object.values(evalCase.inputs).some((text) =>
-        normalize(text).includes(quote),
-      );
-      if (!found)
-        return {
-          ready: false,
-          caseId: id,
-          reason: `${field}: label quote is not in the source text (typo?)`,
-        };
-    }
+    const problem = validateLabel(evalCase, field, label);
+    if (problem) return { ready: false, caseId: id, reason: problem };
   }
   if (labeledFields.length === 0)
     return { ready: false, caseId: id, reason: "no fields labeled yet" };

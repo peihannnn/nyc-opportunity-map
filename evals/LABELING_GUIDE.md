@@ -28,6 +28,12 @@ minutes). They are the extracted fields that can appear on a public listing:
 3. `minimum_age`
 4. `documents_or_materials`
 
+**Easiest way:** run `npm run eval:label` and open <http://localhost:4321>.
+The page shows each posting next to these four fields; select words in the
+posting and press "Use selected text" to copy a quote exactly. It saves into
+the case files, checks each label with the same rules as the eval, and never
+suggests an answer.
+
 Leave every other field `unlabeled` unless you have time. Label a field on
 **every** case or on none, so each field's score covers the same postings.
 Report results with the field names and `n`, for example "residency, n=15".

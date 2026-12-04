@@ -6,6 +6,7 @@ import {
   failureLog,
   scoreCase,
   summarize,
+  validateLabel,
   type CaseRun,
   type EvalCase,
   type Label,
@@ -285,5 +286,69 @@ describe("summarize and failureLog", () => {
     expect(log[0].issues).toEqual([
       "minimum_age: evidence quote not found in source",
     ]);
+  });
+});
+
+describe("validateLabel", () => {
+  const c = labeledCase();
+
+  it("accepts absent and unlabeled labels", () => {
+    expect(validateLabel(c, "minimum_age", { status: "absent" })).toBeNull();
+    expect(validateLabel(c, "minimum_age", { status: "unlabeled" })).toBeNull();
+  });
+
+  it("accepts a well-formed stated label of each kind", () => {
+    expect(
+      validateLabel(c, "minimum_age", stated(18, "at least 18 years old")),
+    ).toBeNull();
+    expect(
+      validateLabel(
+        c,
+        "residency_required",
+        stated("yes", "Residency in New York City is required"),
+      ),
+    ).toBeNull();
+    expect(
+      validateLabel(
+        c,
+        "education_requirement",
+        stated("College enrollment", "enrolled at an accredited college"),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects values of the wrong type or range", () => {
+    expect(
+      validateLabel(c, "minimum_age", stated("18", "at least 18 years old")),
+    ).toContain("whole number");
+    expect(
+      validateLabel(c, "minimum_age", stated(40, "at least 18 years old")),
+    ).toContain("between");
+    expect(
+      validateLabel(
+        c,
+        "residency_required",
+        stated("Yes", "Residency in New York City is required"),
+      ),
+    ).toContain('"yes" or "no"');
+    expect(
+      validateLabel(
+        c,
+        "education_requirement",
+        stated(" ", "enrolled at an accredited college"),
+      ),
+    ).toContain("short phrase");
+  });
+
+  it("rejects short, missing, or unknown quotes and fields", () => {
+    expect(validateLabel(c, "minimum_age", stated(18, "18"))).toContain(
+      "at least 8",
+    );
+    expect(
+      validateLabel(c, "minimum_age", stated(18, "must be 18 or older")),
+    ).toContain("not in the source");
+    expect(validateLabel(c, "not_a_field", { status: "absent" })).toContain(
+      "not a field",
+    );
   });
 });
