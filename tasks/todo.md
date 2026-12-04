@@ -37,6 +37,7 @@ Latest run 2026-12-04: format:check, typecheck, lint, build pass; 345 tests pass
 
 ## Eval scope (2026-12-04)
 
-- [x] Eval scores only labeled fields; minimum set is 4 public fields x 15 Jobs NYC cases
+- [x] Eval scores only labeled fields; minimum set is 3 public fields x 15 Jobs NYC cases (residency now from the official field)
+- [x] Local labeling page (`npm run eval:label`)
 - [ ] User labels the minimum set (`evals/LABELING_GUIDE.md`, "Minimum set")
 - [ ] Run `npm run eval:run -- --run`; report per-field results with n

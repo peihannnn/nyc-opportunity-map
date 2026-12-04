@@ -18,7 +18,9 @@ import type { SourceCandidateV2 } from "./contracts";
  * run offline; the real client lives in `extract-anthropic.ts`.
  */
 
-export const EXTRACTION_PROMPT_VERSION = 1;
+// v2: residency_required removed; it comes from the official
+// residency_requirement field instead (see map-to-entry.ts).
+export const EXTRACTION_PROMPT_VERSION = 2;
 export const NOT_CONFIRMED = "Not confirmed" as const;
 /** Quotes shorter than this are too weak to count as evidence. */
 export const MIN_QUOTE_CHARS = 8;
@@ -65,11 +67,6 @@ export const SOURCE_SPECS: Record<SourceKind, SourceSpec> = {
       how_to_apply: {
         kind: "text",
         description: "How to apply, as written in the text.",
-      },
-      residency_required: {
-        kind: "yesno",
-        description:
-          "Whether NYC residency is required: yes, no, or unclear if the text does not say.",
       },
       schedule_detail: {
         kind: "text",

@@ -20,17 +20,25 @@ how many cases each field has and what is wrong with the rest.
 
 ## Minimum set (start here)
 
-Label these four fields on all 15 `jobs-nyc-*` cases (60 labels, about 20-30
+Label these three fields on all 15 `jobs-nyc-*` cases (45 labels, about 20
 minutes). They are the extracted fields that can appear on a public listing:
 
-1. `residency_required`
-2. `education_requirement`
-3. `minimum_age`
-4. `documents_or_materials`
+1. `education_requirement`
+2. `minimum_age`
+3. `documents_or_materials`
+
+Residency is not labeled: it comes from the official `residency_requirement`
+field by a published rule, not from the model.
+
+**Easiest way:** run `npm run eval:label` and open <http://localhost:4321>.
+The page shows each posting next to these three fields; select words in the
+posting and press "Use selected text" to copy a quote exactly. It saves into
+the case files, checks each label with the same rules as the eval, and never
+suggests an answer.
 
 Leave every other field `unlabeled` unless you have time. Label a field on
 **every** case or on none, so each field's score covers the same postings.
-Report results with the field names and `n`, for example "residency, n=15".
+Report results with the field names and `n`, for example "minimum age, n=15".
 
 ## Core rules
 
@@ -52,7 +60,6 @@ Report results with the field names and `n`, for example "residency, n=15".
 | `minimum_age`                                             | A number is explicitly given as a minimum age ("at least 18", "must be 16 or older", "ages 16-24" gives 16).                                    | The integer. Only 14-30 is valid. |
 | `documents_or_materials`                                  | The text lists things to submit (resume, cover letter, transcript, ID).                                                                         | Short phrase                      |
 | `how_to_apply`                                            | The text tells you how to apply (a portal, an email, a link to click).                                                                          | Short phrase                      |
-| `residency_required`                                      | The text says NYC residency is, or is not, required.                                                                                            | `"yes"` or `"no"`                 |
 | `schedule_detail`                                         | Hours, days, shifts, or duration are given.                                                                                                     | Short phrase                      |
 | `prerequisites_summary`                                   | Something is required before starting (prior course, skill, level).                                                                             | Short phrase                      |
 | `cost_total_usd`                                          | One unambiguous total cost in dollars.                                                                                                          | The number, e.g. `1250`           |
@@ -72,8 +79,6 @@ Report results with the field names and `n`, for example "residency, n=15".
 - **Free is not a cost.** "Free" or "no cost" does not state a dollar total, so
   `cost_total_usd` is `absent`. Mention it in `cost_includes_summary` only if
   the text says what is covered.
-- **Conditions in the text** ("residency required within 90 days of hire"):
-  still `stated`, `"yes"`.
 - **Copy and paste errors in the source** (odd encodings, run-on text): quote
   what is there; do not clean it up.
 

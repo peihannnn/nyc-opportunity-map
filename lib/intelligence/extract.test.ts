@@ -160,34 +160,6 @@ describe("validateExtraction (jobs-nyc)", () => {
     expect(fields.minimum_age).toBe(NOT_CONFIRMED);
   });
 
-  it("treats yes/no with a quote as evidence and unclear as abstention", () => {
-    const yes = validateExtraction(
-      "jobs-nyc",
-      {
-        ...abstain("jobs-nyc"),
-        residency_required: {
-          value: "yes",
-          evidence_quote: "Residency in New York City is required",
-        },
-      },
-      inputs,
-    );
-    expect(yes.fields.residency_required).toMatchObject({ value: "yes" });
-
-    const unclear = validateExtraction(
-      "jobs-nyc",
-      {
-        ...abstain("jobs-nyc"),
-        residency_required: {
-          value: "unclear",
-          evidence_quote: "Residency in New York City is required",
-        },
-      },
-      inputs,
-    );
-    expect(unclear.fields.residency_required).toBe(NOT_CONFIRMED);
-  });
-
   it("returns all Not confirmed when the output breaks the schema", () => {
     const { fields, issues } = validateExtraction(
       "jobs-nyc",
@@ -203,6 +175,41 @@ describe("validateExtraction (sbs-courses)", () => {
   const sbsInputs = collectInputs("sbs-courses", {
     description: "Learn to repair computers.",
     cost_includes: "Tuition, books, and exam fee for $1,250 total.",
+    financial_aid_text: "Financial aid is available for eligible students.",
+  });
+
+  it("treats yes/no with a quote as evidence and unclear as abstention", () => {
+    const yes = validateExtraction(
+      "sbs-courses",
+      {
+        ...abstain("sbs-courses"),
+        financial_aid_available: {
+          value: "yes",
+          evidence_quote: "Financial aid is available",
+        },
+      },
+      sbsInputs,
+    );
+    expect(yes.fields.financial_aid_available).toMatchObject({ value: "yes" });
+
+    const unclear = validateExtraction(
+      "sbs-courses",
+      {
+        ...abstain("sbs-courses"),
+        financial_aid_available: {
+          value: "unclear",
+          evidence_quote: "Financial aid is available",
+        },
+      },
+      sbsInputs,
+    );
+    expect(unclear.fields.financial_aid_available).toBe(NOT_CONFIRMED);
+  });
+
+  it("does not ask the model about residency for Jobs NYC", () => {
+    expect(Object.keys(SOURCE_SPECS["jobs-nyc"].fields)).not.toContain(
+      "residency_required",
+    );
   });
 
   it("accepts a cost that appears in its quote, ignoring thousands commas", () => {

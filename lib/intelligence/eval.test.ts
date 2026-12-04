@@ -6,6 +6,7 @@ import {
   failureLog,
   scoreCase,
   summarize,
+  validateLabel,
   type CaseRun,
   type EvalCase,
   type Label,
@@ -84,7 +85,7 @@ describe("checkCase", () => {
     const r = checkCase(c);
     expect(r.ready).toBe(true);
     expect(r.ready && r.labeledFields).not.toContain("minimum_age");
-    expect(r.ready && r.labeledFields).toContain("residency_required");
+    expect(r.ready && r.labeledFields).toContain("education_requirement");
   });
 
   it("does not score a case with nothing labeled", () => {
@@ -98,7 +99,10 @@ describe("checkCase", () => {
   it("still rejects a bad quote on a labeled field when others are unlabeled", () => {
     const c = labeledCase({
       minimum_age: { status: "unlabeled" },
-      residency_required: stated("yes", "this text is not in the posting"),
+      education_requirement: stated(
+        "Degree",
+        "this text is not in the posting",
+      ),
     });
     expect(checkCase(c).ready).toBe(false);
   });
@@ -232,9 +236,9 @@ describe("summarize and failureLog", () => {
     expect(s.cases).toBe(2);
     // stated: 2 minimum_age labels, 1 correct.
     expect(s.statedAccuracy).toBe(0.5);
-    // absent: 5 fields in each case, minus the age field = 5 absent per case = 10;
+    // absent: 5 fields per case minus the age field = 4 absent per case = 8;
     // one hallucination (how_to_apply) in case 2.
-    expect(s.abstentionAccuracy).toBeCloseTo(9 / 10);
+    expect(s.abstentionAccuracy).toBeCloseTo(7 / 8);
     // proposals: 1 kept in r1, 1 kept (how_to_apply) in r2, 1 downgraded.
     expect(s.evidenceValidity).toBeCloseTo(2 / 3);
     expect(s.perField["jobs-nyc.minimum_age"]).toMatchObject({
@@ -285,5 +289,73 @@ describe("summarize and failureLog", () => {
     expect(log[0].issues).toEqual([
       "minimum_age: evidence quote not found in source",
     ]);
+  });
+});
+
+describe("validateLabel", () => {
+  const c = labeledCase();
+  const SBS = {
+    sourceKind: "sbs-courses" as const,
+    inputs: { financial_aid_text: "Financial aid is available for students." },
+  };
+
+  it("accepts absent and unlabeled labels", () => {
+    expect(validateLabel(c, "minimum_age", { status: "absent" })).toBeNull();
+    expect(validateLabel(c, "minimum_age", { status: "unlabeled" })).toBeNull();
+  });
+
+  it("accepts a well-formed stated label of each kind", () => {
+    expect(
+      validateLabel(c, "minimum_age", stated(18, "at least 18 years old")),
+    ).toBeNull();
+    expect(
+      validateLabel(
+        SBS,
+        "financial_aid_available",
+        stated("yes", "Financial aid is available"),
+      ),
+    ).toBeNull();
+    expect(
+      validateLabel(
+        c,
+        "education_requirement",
+        stated("College enrollment", "enrolled at an accredited college"),
+      ),
+    ).toBeNull();
+  });
+
+  it("rejects values of the wrong type or range", () => {
+    expect(
+      validateLabel(c, "minimum_age", stated("18", "at least 18 years old")),
+    ).toContain("whole number");
+    expect(
+      validateLabel(c, "minimum_age", stated(40, "at least 18 years old")),
+    ).toContain("between");
+    expect(
+      validateLabel(
+        SBS,
+        "financial_aid_available",
+        stated("Yes", "Financial aid is available"),
+      ),
+    ).toContain('"yes" or "no"');
+    expect(
+      validateLabel(
+        c,
+        "education_requirement",
+        stated(" ", "enrolled at an accredited college"),
+      ),
+    ).toContain("short phrase");
+  });
+
+  it("rejects short, missing, or unknown quotes and fields", () => {
+    expect(validateLabel(c, "minimum_age", stated(18, "18"))).toContain(
+      "at least 8",
+    );
+    expect(
+      validateLabel(c, "minimum_age", stated(18, "must be 18 or older")),
+    ).toContain("not in the source");
+    expect(validateLabel(c, "not_a_field", { status: "absent" })).toContain(
+      "not a field",
+    );
   });
 });
