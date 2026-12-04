@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { validateCandidate } from "./contracts";
 import {
+  MAPPING_RULES,
   boroughFromLocation,
   eventTypeForSourceDiff,
   jobsNycSourceUrl,
@@ -132,6 +133,42 @@ describe("mapSourceCandidate (jobs-nyc)", () => {
     expect(mapped.evidence.eligibility_notes?.excerpt).toContain(
       "at least 18 years old",
     );
+  });
+
+  it("cites classification rules as rules, not as source quotes", () => {
+    const mapped = mapSourceCandidate(
+      job({ career_level: "Student" }),
+      OPTIONS,
+    );
+    if (!mapped.ok) throw new Error("expected mapping");
+    expect(mapped.evidence.stage_eligibility?.locator).toBe(
+      "rule:career_level",
+    );
+    expect(mapped.evidence.stage_eligibility?.excerpt).toContain(
+      MAPPING_RULES.stageStudent,
+    );
+    expect(mapped.evidence.category?.locator).toBe("rule:category");
+    expect(mapped.evidence.schedule_summary?.locator).toBe(
+      "rule:full_time_part_time_indicator",
+    );
+    // Source wording keeps its source-field locator.
+    expect(mapped.evidence.program_name?.locator).toBe("business_title");
+  });
+
+  it("shows extracted eligibility as the verbatim quote, not model wording", () => {
+    const extracted = {
+      fields: {
+        education_requirement: {
+          value: "College enrollment (model paraphrase)",
+          evidence_quote: "enrolled at an accredited college",
+          source_field: "x",
+        },
+      },
+    };
+    const mapped = mapSourceCandidate(job({}, { extracted }), OPTIONS);
+    const notes = mapped.ok ? (mapped.input.entry.eligibility_notes ?? "") : "";
+    expect(notes).toContain('"enrolled at an accredited college"');
+    expect(notes).not.toContain("model paraphrase");
   });
 
   it("works with no extraction at all", () => {

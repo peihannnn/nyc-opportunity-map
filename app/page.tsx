@@ -7,9 +7,9 @@ import { getPublicPulseEvents } from "@/lib/intelligence/queries";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Opportunity Map — Find paid work and free training in NYC",
+  title: "Opportunity Map — Verified entry-level NYC government jobs",
   description:
-    "Find verified paid work and free career training for young New Yorkers, with clear evidence and official next steps.",
+    "Entry-level and student jobs with NYC government agencies, from the city's official open data, each reviewed before it is published.",
 };
 
 export default async function Home() {
@@ -30,21 +30,22 @@ export default async function Home() {
               Know what is open. See what changed. Take the next step.
             </h1>
             <p className="mt-6 max-w-2xl text-lg leading-8 text-slate-300">
-              Official-source evidence for young New Yorkers seeking paid work
-              and free career training—without an account or sensitive profile.
+              Entry-level and student jobs with NYC government agencies, from
+              the city&rsquo;s official open data and reviewed by a person
+              before publishing&mdash;without an account or sensitive profile.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <Link
                 href="/directory?cost=Paid"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-teal-300 px-5 font-semibold text-slate-950 hover:bg-teal-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                Find paid work
+                Browse open jobs
               </Link>
               <Link
-                href="/directory?cost=Free&category=Career-Readiness+Programs"
+                href="/data-sources"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl border border-slate-500 bg-slate-900/70 px-5 font-semibold text-white hover:border-teal-300 focus:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                Find free career training
+                How listings are verified
               </Link>
             </div>
           </div>

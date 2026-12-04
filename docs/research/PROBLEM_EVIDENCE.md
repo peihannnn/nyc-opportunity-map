@@ -18,6 +18,7 @@ Compiled 2026-12-03. Every link below was opened and verified; items that could 
 
 3. **Community Service Society testimony to NYC Council Committee on Youth Services** (February 24, 2016)
    https://www.cssny.org/news/entry/testimony-on-summer-youth-employment-program-syep
+   (The testimony says "last year"; 2015 is inferred from its February 2016 date.)
    Testimony documenting that demand for summer jobs has long outstripped supply: as many young people were turned away as were served.
    **Exact figures:** In 2015, nearly 55,000 youth participated and "another 55,000 young people applied for the program and were denied slots due to funding limits."
 
@@ -33,7 +34,7 @@ Compiled 2026-12-03. Every link below was opened and verified; items that could 
    Reports a last-minute deadline extension and NYCHA priority access, showing even the application window itself is unstable and hard to track.
    **Exact figures:** 100,000 jobs offered via lottery; a 2021 study cited shows SYEP enrollment cut the chance of felony arrest by 19% over the summer.
 
-6. **New York Family — "NYC Summer Jobs for Teens: SYEP Applications Now Open!"** (January 23, 2026)
+6. **New York Family — "NYC Summer Jobs for Teens: SYEP Applications Now Open!"** (January 22, 2026)
    https://www.newyorkfamily.com/nyc-syep-summer-jobs-for-teens/
    Family-facing explainer listing the documents teens must produce (photo ID, Social Security card, proof of age and address) and the random-lottery selection — a multi-step process families must discover on their own.
    **Exact figures:** Deadline Feb 27, 2026; ages 16–24 earn $16.50/hr (25 hrs/wk, 6 weeks); ages 14–15 earn up to $700.
@@ -47,6 +48,7 @@ Compiled 2026-12-03. Every link below was opened and verified; items that could 
 
 8. **Parent-Child Relationship Association (PCRA NYC) — SYEP service page** (2026 cycle; no publication date shown)
    https://www.pcr.nyc/service-page/summer-youth-employment-program-syep
+   **Returned HTTP 404 on 2026-12-04.** Quotes below are from the 2026-12-03 reading and can no longer be confirmed at this URL.
    A provider's FAQ-style page admits it cannot place anyone — even providers can't guarantee a spot, and the rules depend on which school you attend.
    **Exact figures:** Deadline 2/27/26; "This program is lottery-based, unless your school has a CareerREADY SYEP. Please note PCR cannot help secure or approve a spot in SYEP."
 
@@ -59,6 +61,24 @@ Compiled 2026-12-03. Every link below was opened and verified; items that could 
 10. **r/AskNYC — "Help with my little sister's SYEP application"** (April 23, 2023)
     https://www.reddit.com/r/AskNYC/comments/12vuejm/help_with_my_little_sisters_syep_application/
     A sibling who recently immigrated asks whether anything can be done after the SYEP deadline was missed, and what other summer options exist for a teen with work authorization.
+
+## Re-verification log (2026-12-04)
+
+Each item's claims were re-checked against the live page. Results:
+
+| Item                                | Result                                                                                                                                                                         |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1. Mayor's Management Report FY2025 | **Not re-verified.** The PDF exceeds the fetch tool's size limit and nyc.gov refuses scripted downloads. Open it in a browser and confirm the SYEP figures before citing them. |
+| 2. DYCD SYEP page                   | All claims supported (exact deadline text; ages 14–24).                                                                                                                        |
+| 3. CSS testimony                    | All claims supported. "Last year" means 2015 by inference.                                                                                                                     |
+| 4. The City / Chalkbeat             | All claims supported. The URL now redirects to thecityreporter.nyc.                                                                                                            |
+| 5. Amsterdam News                   | All claims supported.                                                                                                                                                          |
+| 6. New York Family                  | All claims supported; publication date corrected from January 23 to January 22, 2026.                                                                                          |
+| 7. BEES MS 664                      | All claims supported.                                                                                                                                                          |
+| 8. PCRA                             | **Page now returns 404.** Treat as historical.                                                                                                                                 |
+| 9–10, appendix                      | **Not re-verifiable:** reddit.com blocks automated access. Paraphrases rely on the 2026-12-03 mirror reading.                                                                  |
+
+No figure was contradicted. Until item 1 is confirmed by hand, prefer items 3–5 for demand-versus-supply figures.
 
 ## Key finding: the 2026 SYEP deadline conflicts across sources
 

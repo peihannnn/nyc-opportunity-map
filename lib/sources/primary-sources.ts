@@ -58,7 +58,34 @@ function laterIsoDate(a: string | null, b: string | null): string | null {
  * - Sorts by organization name (case-insensitive), then URL, for a stable,
  *   readable order independent of seed-file ordering.
  */
-export function buildPrimarySources(records: SeedRecord[]): PrimarySource[] {
+/** The three fields a source row needs; satisfied by seed records and live entries. */
+export type SourceCitation = Pick<
+  SeedRecord,
+  "source_org_name" | "source_url" | "last_verified_at"
+>;
+
+/**
+ * Per-record NYC Open Data API links (one per job posting) all cite the same
+ * dataset; collapse them to the dataset's public page so the list shows one
+ * row per source rather than one per posting. Other URLs are unchanged.
+ */
+export function canonicalSourceUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const match = /^\/resource\/([a-z0-9]{4}-[a-z0-9]{4})\.json$/.exec(
+      parsed.pathname,
+    );
+    if (parsed.hostname === "data.cityofnewyork.us" && match)
+      return `https://data.cityofnewyork.us/d/${match[1]}`;
+  } catch {
+    // Not a URL: leave as is; validation elsewhere rejects it.
+  }
+  return url;
+}
+
+export function buildPrimarySources(
+  records: SourceCitation[],
+): PrimarySource[] {
   const byKey = new Map<string, PrimarySource>();
 
   for (const record of records) {

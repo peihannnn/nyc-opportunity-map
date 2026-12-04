@@ -3,16 +3,16 @@ import Link from "next/link";
 
 import { ExternalLink } from "@/components/directory/ExternalLink";
 import { CATEGORIES } from "@/lib/seed/types";
-import type { SeedRecord } from "@/lib/seed/types";
+import { getEntries } from "@/lib/entries/server-queries";
+import { MAPPING_RULES } from "@/lib/intelligence/map-to-entry";
 import {
   QUEUE_THRESHOLD_DAYS,
   STALE_THRESHOLD_DAYS,
 } from "@/lib/entries/stale";
 import {
   buildPrimarySources,
-  type PrimarySource,
+  canonicalSourceUrl,
 } from "@/lib/sources/primary-sources";
-import seedDev from "@/data/seed.dev.json";
 
 /**
  * Data Sources and Limitations page (`/data-sources`).
@@ -39,15 +39,8 @@ export const metadata: Metadata = {
     "Where Opportunity Map's program data comes from, how it is verified, what it does and does not claim, and known gaps in coverage.",
 };
 
-// Fully static: no request-time data, cache indefinitely.
-export const dynamic = "force-static";
-
-// The dev seed is the trusted, validated dataset (see lib/seed tests). Casting
-// to SeedRecord[] here is safe: these records are shipped with the app and
-// validated at build/test time, not user input.
-const PRIMARY_SOURCES: PrimarySource[] = buildPrimarySources(
-  seedDev as SeedRecord[],
-);
+// Reads the published entries at request time so the source list is never stale.
+export const dynamic = "force-dynamic";
 
 /**
  * Placeholder feedback contact. No real mailbox is configured in V1, so this is
@@ -93,7 +86,17 @@ function Section({
   );
 }
 
-export default function DataSourcesPage() {
+export default async function DataSourcesPage() {
+  // Built from the entries the public can actually see (hidden, retired, and
+  // closed entries excluded), so this page always matches the directory.
+  const entries = await getEntries({});
+  const PRIMARY_SOURCES = buildPrimarySources(
+    entries.map((entry) => ({
+      source_org_name: entry.sourceOrgName,
+      source_url: canonicalSourceUrl(entry.sourceUrl),
+      last_verified_at: entry.lastVerifiedAt.toISOString(),
+    })),
+  );
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 lg:px-8">
       <nav className="mb-6">
@@ -119,11 +122,12 @@ export default function DataSourcesPage() {
 
       <Section id="what-this-is" title="What this is — and what it is not">
         <p>
-          Opportunity Map is a curated, searchable directory of learning, work,
-          and community-support programs across the five New York City boroughs:
-          Manhattan, Brooklyn, Queens, the Bronx, and Staten Island. It is a
-          starting point for finding credible programs, not a complete or
-          official registry.
+          Opportunity Map lists entry-level and student jobs with New York City
+          government agencies, taken from the city&rsquo;s official Jobs NYC
+          open data, for young adults starting their careers. Every listing is
+          reviewed by a person before it is published. It is a starting point,
+          not a complete or official registry: always confirm details with the
+          official posting before applying.
         </p>
         <p>
           It does <strong>not</strong> calculate or claim any &ldquo;opportunity
@@ -204,21 +208,34 @@ export default function DataSourcesPage() {
         </div>
       </Section>
 
+      <Section id="rules" title="Fields set by a fixed rule">
+        <p>
+          A few listing fields come from a fixed rule applied to a code in the
+          official data, not from the posting&rsquo;s own words. They are:
+        </p>
+        <ul className="list-disc space-y-1 pl-6">
+          {Object.values(MAPPING_RULES).map((rule) => (
+            <li key={rule}>{rule}</li>
+          ))}
+        </ul>
+      </Section>
+
       <Section id="methodology" title="How entries are selected and verified">
         <p>
-          A curator identifies programs relevant to NYC students and
-          early-career people, then records each one&rsquo;s details directly
-          from the provider&rsquo;s own website or an approved public source. We
-          favor programs that are free or low-cost and that serve high school
-          students, college students, or recent graduates and early-career New
-          Yorkers.
+          Listings are captured from official sources, compared with the
+          previous capture to detect changes, and published only after a curator
+          approves them. A field is filled only from the source; when the source
+          does not state something, the listing says &ldquo;Not
+          confirmed&rdquo;. A posting whose location does not name a borough is
+          not published, rather than guessed.
         </p>
         <p>
           Eligibility details &mdash; including any requirements related to age,
           income, residency, or immigration status &mdash; are shown as text
-          taken directly from the source organization, without paraphrasing, so
-          their exact wording is preserved. Always confirm specifics with the
-          program before applying.
+          taken directly from the source, without paraphrasing, so their exact
+          wording is preserved. Some may be located by an automated reader, but
+          one is shown only if its quoted text appears word for word in the
+          official posting. Always confirm specifics before applying.
         </p>
       </Section>
 

@@ -1,12 +1,22 @@
 # Opportunity Map
 
-**Verified, change-aware listings of paid work and free career training for
-young New Yorkers (ages 16–24), built from official public sources.**
+**Verified, change-aware listings of entry-level and student jobs with New
+York City government agencies, built from the city's official open data, for
+young adults starting their careers.**
 
-NYC's youth job and training information is scattered across agency pages,
-PDFs, and open-data tables, and it changes by season. Opportunity Map explores
-one question: _how do you turn messy official sources into listings a young
-person can trust, without publishing a fact nobody checked?_
+Opportunity Map explores one question: _how do you turn messy official sources
+into listings a young person can trust, without publishing a fact nobody
+checked?_
+
+**Why this problem.** Information about jobs for young New Yorkers is scattered
+across agency pages, provider sites, and school handouts, and copies of it go
+stale. The clearest public evidence comes from the city's Summer Youth
+Employment Program: demand far exceeds supply, and in 2026 three secondary
+pages still showed a deadline two weeks earlier than the official one (see
+[`docs/research/PROBLEM_EVIDENCE.md`](docs/research/PROBLEM_EVIDENCE.md)).
+That research motivates the trust model. **The site itself does not list SYEP:**
+it publishes NYC government entry-level and student postings, which are what the
+pipeline currently ingests and can verify.
 
 > **Status:** portfolio project, not a production service. The sections below
 > separate what is built from what is planned.

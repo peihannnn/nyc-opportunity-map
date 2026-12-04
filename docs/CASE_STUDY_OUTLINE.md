@@ -12,17 +12,17 @@ Each section lists what to write, the evidence it needs, and where that evidence
 
 ## Title and one-liner
 
-> **[Working title]: Turning scattered NYC youth job and training pages into
-> verified, deadline-aware listings**
+> **[Working title]: Turning NYC's official job data into verified,
+> deadline-aware listings a young adult can trust**
 >
 > An LLM-assisted ingestion pipeline with human review, evaluated on [N] real
 > source pages.
 
 ## TL;DR (3 bullets, written last)
 
-- **Problem:** [one sentence, backed by a cited statistic or your time-study number]
+- **Problem:** [one sentence, backed by a re-verified cited statistic]
 - **What I built:** source → snapshot → LLM extraction with evidence → diff → human review → public listing
-- **Result:** [eval score], [number of sources and listings], [minutes per listing before vs. after]
+- **Result:** [eval scores from `evals/results/`], [publishable vs. ingested from `map:report`], [cost per listing]
 
 Links: live URL · demo video · repository
 
@@ -30,13 +30,14 @@ Links: live URL · demo video · repository
 
 ## 1. Problem and user
 
-- Who is struggling: NYC residents aged 16–24 looking for paid work or free training, and the adults helping them.
-- One or two cited facts from official reports or news, such as applicants vs. available slots.
-- What people actually ask: the forum question tally (for example, "most questions were about deadlines and age limits").
-- Your time study: "Finding five basic facts took X minutes per program; Y of 10 pages had no clear deadline."
+- Who is struggling: young New Yorkers starting their careers, and the adults helping them.
+- One or two cited facts, such as SYEP applicants vs. available slots (use re-verified items; see the log in `docs/research/PROBLEM_EVIDENCE.md`).
+- What people actually ask: the forum question tally (for example, "most questions were about how to apply and age limits").
+- The stale-copy finding: three secondary pages showed a 2026 SYEP deadline two weeks earlier than the official one.
 - Why existing tools don't solve it: the gap statement from the landscape scan.
+- **Be explicit about alignment:** the research is mostly about youth summer programs, but the published listings are NYC government entry-level and student jobs, the source the pipeline can ingest and verify today. Say so; do not imply the site covers SYEP.
 
-**Evidence:** public evidence scan, manual search time study, landscape scan.
+**Evidence:** public evidence scan (re-verified 2026-12-04), forum tally, landscape scan. A timed manual search was planned but skipped; do not cite one.
 
 ## 2. Constraints
 
@@ -53,10 +54,11 @@ This section shows product judgment, which matters a lot in FDE interviews.
 
 - **Where I started:** a multi-city event atlas (NYC, SF, Las Vegas) with density maps on synthetic data. Include one screenshot.
 - **Why I cut it:** a different user, no real data, and it couldn't make a promise it could keep.
-- **What I narrowed to:** one city, one audience (16–24), one question ("What can I apply to now?").
+- **What I narrowed to:** one city, one source the pipeline can verify (Jobs NYC), one question ("What can I apply to now?").
+- **What the data forced:** the SBS training source turned out to be mostly paid courses ($500–$15,000), so it is ingested but not published; 138 of 188 job postings name no borough, so they are not published rather than guessed. Use `npm run map:report` for current numbers.
 - **What I kept** and why: the pipeline and the trust model.
 
-**Evidence:** the archive git tag, before and after screenshots, the research finding that drove the cut (the field ranking or time study).
+**Evidence:** the archive git tag, before and after screenshots, the research finding that drove the cut (the field ranking), and the `map:report` output.
 
 ## 4. Architecture
 
@@ -99,7 +101,7 @@ The centerpiece. Keep it concrete.
 ## 7. The operator tool
 
 - The review queue: source quote next to the extracted field, with approve, edit, or reject.
-- Time per listing: the manual baseline from your research time study vs. reviewing an extracted candidate. This is the main "impact" number, and it's credible without real users.
+- Time per listing: **not measured.** No manual baseline exists (the time study was skipped). Either time yourself checking a few postings by hand vs. reviewing extracted candidates, or leave this out; do not estimate it.
 - One screenshot.
 
 ## 8. Reliability and operations
@@ -130,7 +132,7 @@ Report only what really happened:
 
 ## Demo video script (3 minutes)
 
-1. **0:00–0:20:** the problem, in one sentence plus your time-study number.
+1. **0:00–0:20:** the problem, in one sentence plus one re-verified statistic.
 2. **0:20–1:00:** a real source page, then the extracted candidate with evidence highlighted.
 3. **1:00–1:40:** the review queue: approve one, edit one, and one that stays `Not confirmed`.
 4. **1:40–2:15:** the public mobile view: Closing soon, detail, add to calendar.

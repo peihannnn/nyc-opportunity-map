@@ -38,6 +38,24 @@ export interface MapOptions {
   today?: string;
 }
 
+/**
+ * Classification rules: where a listing field comes from a fixed rule applied
+ * to a source code, not from source wording. Shown on /data-sources, and each
+ * one is cited as `rule:` evidence so reviewers can tell rules from quotes.
+ */
+export const MAPPING_RULES = {
+  category:
+    'Every Jobs NYC posting is listed under "Career-Readiness Programs".',
+  stageStudent:
+    'Jobs NYC career level "Student" is shown as eligibility "College Student".',
+  stageEntry:
+    'Jobs NYC career level "Entry-Level" is shown as "Recent Graduate / Early Career".',
+  schedule: 'Jobs NYC code "F" is shown as "Full-time" and "P" as "Part-time".',
+  cost: 'A Jobs NYC posting with a salary range is classified as "Paid".',
+  borough:
+    "The borough is set only when the posting's location text names exactly one borough; otherwise the posting is not published.",
+} as const;
+
 const MAX_DESCRIPTION_CHARS = 500;
 const SOURCE_ORG = "NYC Open Data: Jobs NYC Postings";
 
@@ -115,24 +133,26 @@ function extractedLines(extracted: StoredExtraction | undefined): {
   };
   const education = get("education_requirement");
   if (education) {
-    lines.push(`Education: ${String(education.value)}`);
+    lines.push(`Education (as posted): "${education.evidence_quote}"`);
     quotes.push(education.evidence_quote);
   }
   const age = get("minimum_age");
   if (age) {
-    lines.push(`Minimum age: ${String(age.value)}`);
+    lines.push(
+      `Minimum age: ${String(age.value)} (as posted: "${age.evidence_quote}")`,
+    );
     quotes.push(age.evidence_quote);
   }
   const residency = get("residency_required");
   if (residency) {
     lines.push(
-      `NYC residency required: ${residency.value === "yes" ? "Yes" : "No"}`,
+      `NYC residency required: ${residency.value === "yes" ? "Yes" : "No"} (as posted: "${residency.evidence_quote}")`,
     );
     quotes.push(residency.evidence_quote);
   }
   const documents = get("documents_or_materials");
   if (documents) {
-    lines.push(`Documents: ${String(documents.value)}`);
+    lines.push(`Documents (as posted): "${documents.evidence_quote}"`);
     quotes.push(documents.evidence_quote);
   }
   return { lines, quotes };
@@ -250,11 +270,18 @@ export function mapSourceCandidate(
     program_name: row("business_title", title),
     organization_name: row("agency", agency),
     description: row("job_description", description.slice(0, 300)),
-    category: row(`dataset:${JOBS_NYC_ID}`, basis),
-    stage_eligibility: row("career_level", String(level)),
+    category: row("rule:category", `${basis}. ${MAPPING_RULES.category}`),
+    stage_eligibility: row(
+      "rule:career_level",
+      `career_level ${level}. ${
+        level === "Student"
+          ? MAPPING_RULES.stageStudent
+          : MAPPING_RULES.stageEntry
+      }`,
+    ),
     cost_classification: row(
-      "salary_range_from, salary_range_to, salary_frequency",
-      (pay as NonNullable<typeof pay>).excerpt,
+      "rule:cost",
+      `${(pay as NonNullable<typeof pay>).excerpt}. ${MAPPING_RULES.cost}`,
     ),
     borough: row("work_location", location as string),
     compensation_summary: row(
@@ -273,10 +300,12 @@ export function mapSourceCandidate(
     evidence.application_deadline = deadline;
   }
   if (schedule)
-    evidence.schedule_summary = row(
-      hours ? "hours_shift" : "full_time_part_time_indicator",
-      hours ?? String(typeCode),
-    );
+    evidence.schedule_summary = hours
+      ? row("hours_shift", hours)
+      : row(
+          "rule:full_time_part_time_indicator",
+          `full_time_part_time_indicator ${String(typeCode)}. ${MAPPING_RULES.schedule}`,
+        );
   if (notes.length)
     evidence.eligibility_notes = row(
       "extracted evidence quotes; to_apply",
