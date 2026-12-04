@@ -4,7 +4,12 @@ import { isCurator } from "@/lib/auth/authorize";
 import { mapSourceCandidate } from "@/lib/intelligence/map-to-entry";
 import { getCandidateReview } from "@/lib/intelligence/queries";
 import { getCurrentUser } from "@/lib/supabase/server";
-import { approveCandidateAction, rejectCandidateAction } from "../actions";
+import { BOROUGHS } from "@/lib/seed/types";
+import {
+  approveCandidateAction,
+  closeListingAction,
+  rejectCandidateAction,
+} from "../actions";
 
 export default async function CandidateReviewPage({
   params,
@@ -36,7 +41,13 @@ export default async function CandidateReviewPage({
       candidate.classification === "updated") &&
     candidate.validationErrors.length === 0 &&
     (candidate.normalizedData.schemaVersion === 1 ||
-      (mapping !== null && mapping.ok));
+      (mapping !== null && (mapping.ok || mapping.needsBorough)));
+  const needsBorough = mapping !== null && !mapping.ok && mapping.needsBorough;
+  const canClose =
+    candidate.reviewStatus === "pending" &&
+    candidate.classification === "closed" &&
+    candidate.normalizedData.schemaVersion === 2 &&
+    candidate.normalizedData.sourceKind === "jobs-nyc";
   return (
     <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">
@@ -143,19 +154,67 @@ export default async function CandidateReviewPage({
       </section>
       {candidate.reviewStatus === "pending" ? (
         <div className="mt-8 grid gap-4 border-t border-slate-200 pt-6 sm:grid-cols-2">
-          <form
-            action={async () => {
-              "use server";
-              await approveCandidateAction(id);
-            }}
-          >
-            <button
-              disabled={!canApprove}
-              className="min-h-11 w-full rounded-lg bg-blue-700 px-4 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
+          {canClose ? (
+            <form
+              action={async () => {
+                "use server";
+                await closeListingAction(id);
+              }}
+              className="space-y-2"
             >
-              Approve and publish
-            </button>
-          </form>
+              <p className="text-sm text-slate-700">
+                This posting expired or left the official source. Closing
+                removes its public listing, if one was published.
+              </p>
+              <button className="min-h-11 w-full rounded-lg bg-slate-800 px-4 font-semibold text-white">
+                Close public listing
+              </button>
+            </form>
+          ) : (
+            <form
+              action={async (formData: FormData) => {
+                "use server";
+                await approveCandidateAction(id, formData);
+              }}
+              className="space-y-2"
+            >
+              {needsBorough ? (
+                <div>
+                  <label
+                    htmlFor="borough"
+                    className="block text-sm font-medium text-slate-900"
+                  >
+                    Borough (the source does not name one)
+                  </label>
+                  <select
+                    id="borough"
+                    name="borough"
+                    required
+                    defaultValue=""
+                    className="mt-1 min-h-11 w-full rounded-lg border border-slate-300 px-3"
+                  >
+                    <option value="" disabled>
+                      Choose after checking the address
+                    </option>
+                    {BOROUGHS.map((borough) => (
+                      <option key={borough} value={borough}>
+                        {borough}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="mt-1 text-xs text-slate-600">
+                    The listing will record that you chose this.
+                  </p>
+                </div>
+              ) : null}
+              <button
+                disabled={!canApprove}
+                className="min-h-11 w-full rounded-lg bg-blue-700 px-4 font-semibold text-white disabled:cursor-not-allowed disabled:bg-slate-300"
+              >
+                Approve and publish
+              </button>
+            </form>
+          )}
           <form
             action={rejectCandidateAction.bind(null, id)}
             className="space-y-2"

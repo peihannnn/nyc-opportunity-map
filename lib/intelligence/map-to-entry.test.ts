@@ -7,6 +7,7 @@ import {
   eventTypeForSourceDiff,
   jobsNycSourceUrl,
   mapSourceCandidate,
+  publishedSourceUrlFor,
 } from "./map-to-entry";
 
 const OPTIONS = { verifiedAt: "2026-12-04T12:00:00.000Z", today: "2026-12-04" };
@@ -222,5 +223,74 @@ describe("eventTypeForSourceDiff", () => {
       "newly_verified",
     );
     expect(eventTypeForSourceDiff("closed", {})).toBeNull();
+  });
+});
+
+describe("curator borough override", () => {
+  const ambiguous = job({ work_location: "255 Greenwich Street" });
+
+  it("flags a candidate whose only problem is the borough", () => {
+    const mapped = mapSourceCandidate(ambiguous, OPTIONS);
+    expect(mapped).toMatchObject({ ok: false, needsBorough: true });
+  });
+
+  it("does not offer a borough fix when other problems remain", () => {
+    const mapped = mapSourceCandidate(
+      job({ work_location: "255 Greenwich Street", business_title: null }),
+      OPTIONS,
+    );
+    expect(mapped).toMatchObject({ ok: false, needsBorough: false });
+  });
+
+  it("publishes with the curator's borough and cites the curator", () => {
+    const mapped = mapSourceCandidate(ambiguous, {
+      ...OPTIONS,
+      boroughOverride: "Manhattan",
+    });
+    if (!mapped.ok) throw new Error("expected mapping");
+    expect(mapped.input.entry.borough).toBe("Manhattan");
+    expect(mapped.evidence.borough?.locator).toBe("curator");
+    expect(mapped.evidence.borough?.excerpt).toContain("255 Greenwich Street");
+    expect(validateCandidate(mapped.input, mapped.evidence).valid).toBe(true);
+  });
+
+  it("never lets a curator override a borough the source states", () => {
+    const mapped = mapSourceCandidate(job(), {
+      ...OPTIONS,
+      boroughOverride: "Bronx",
+    });
+    expect(mapped.ok && mapped.input.entry.borough).toBe("Manhattan");
+    expect(mapped.ok && mapped.evidence.borough?.locator).toBe("work_location");
+  });
+
+  it("ignores a value that is not a borough", () => {
+    const mapped = mapSourceCandidate(ambiguous, {
+      ...OPTIONS,
+      boroughOverride: "Hoboken",
+    });
+    expect(mapped).toMatchObject({ ok: false, needsBorough: true });
+  });
+});
+
+describe("publishedSourceUrlFor", () => {
+  it("returns the normalized entry URL for a Jobs NYC candidate", () => {
+    expect(
+      publishedSourceUrlFor({
+        schemaVersion: 2,
+        sourceKind: "jobs-nyc",
+        sourceKey: "123",
+      }),
+    ).toBe(jobsNycSourceUrl("123"));
+  });
+
+  it("returns null for anything else", () => {
+    expect(
+      publishedSourceUrlFor({
+        schemaVersion: 2,
+        sourceKind: "sbs-courses",
+        sourceKey: "k",
+      }),
+    ).toBeNull();
+    expect(publishedSourceUrlFor(null)).toBeNull();
   });
 });

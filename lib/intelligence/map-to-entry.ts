@@ -1,4 +1,4 @@
-import type { SeedRecord } from "@/lib/seed/types";
+import { BOROUGHS, type SeedRecord } from "@/lib/seed/types";
 
 import type { FieldEvidence } from "./contracts";
 import { JOBS_NYC_ID } from "./adapters/jobs-nyc";
@@ -29,13 +29,23 @@ export type MappedInput = {
 
 export type MapResult =
   | { ok: true; input: MappedInput; evidence: Record<string, FieldEvidence> }
-  | { ok: false; reasons: string[] };
+  | {
+      ok: false;
+      reasons: string[];
+      /** True when the borough is the ONLY problem, so a curator can supply it. */
+      needsBorough: boolean;
+    };
 
 export interface MapOptions {
   /** When the source snapshot was captured. Becomes last_verified_at. */
   verifiedAt: Date | string;
   /** YYYY-MM-DD; defaults to today (UTC). Postings past this date are rejected. */
   today?: string;
+  /**
+   * Borough chosen by a curator. Used only when the source text names no
+   * single borough; a borough stated by the source always wins.
+   */
+  boroughOverride?: string;
 }
 
 /**
@@ -53,7 +63,7 @@ export const MAPPING_RULES = {
   schedule: 'Jobs NYC code "F" is shown as "Full-time" and "P" as "Part-time".',
   cost: 'A Jobs NYC posting with a salary range is classified as "Paid".',
   borough:
-    "The borough is set only when the posting's location text names exactly one borough; otherwise the posting is not published.",
+    "The borough is set when the posting's location text names exactly one borough. Otherwise a curator must choose it before publishing, and the listing records that a curator set it.",
 } as const;
 
 const MAX_DESCRIPTION_CHARS = 500;
@@ -163,7 +173,11 @@ export function mapSourceCandidate(
   options: MapOptions,
 ): MapResult {
   if (typeof data !== "object" || data === null)
-    return { ok: false, reasons: ["candidate data is missing"] };
+    return {
+      ok: false,
+      reasons: ["candidate data is missing"],
+      needsBorough: false,
+    };
   const candidate = data as {
     schemaVersion?: unknown;
     sourceKind?: unknown;
@@ -172,16 +186,25 @@ export function mapSourceCandidate(
     extracted?: StoredExtraction;
   };
   if (candidate.schemaVersion !== 2 || !candidate.fields)
-    return { ok: false, reasons: ["not a schema-v2 source candidate"] };
+    return {
+      ok: false,
+      reasons: ["not a schema-v2 source candidate"],
+      needsBorough: false,
+    };
   if (candidate.sourceKind === "sbs-courses")
     return {
       ok: false,
       reasons: [
         "SBS training listings are mostly paid courses; only free training can be listed, and no mapping for it exists yet.",
       ],
+      needsBorough: false,
     };
   if (candidate.sourceKind !== "jobs-nyc")
-    return { ok: false, reasons: ["unsupported source kind"] };
+    return {
+      ok: false,
+      reasons: ["unsupported source kind"],
+      needsBorough: false,
+    };
 
   const f = candidate.fields;
   const reasons: string[] = [];
@@ -195,11 +218,16 @@ export function mapSourceCandidate(
   if (!agency) reasons.push("agency is missing");
   if (!description) reasons.push("job_description is missing");
 
-  const borough = location ? boroughFromLocation(location) : null;
-  if (!borough)
-    reasons.push(
-      `borough cannot be determined from work_location (${location ?? "missing"})`,
-    );
+  const statedBorough = location ? boroughFromLocation(location) : null;
+  const override =
+    !statedBorough &&
+    options.boroughOverride &&
+    (BOROUGHS as readonly string[]).includes(options.boroughOverride)
+      ? (options.boroughOverride as SeedRecord["borough"])
+      : null;
+  const borough = statedBorough ?? override;
+  const boroughReason = `borough cannot be determined from work_location (${location ?? "missing"})`;
+  if (!borough) reasons.push(boroughReason);
 
   const pay = compensation(f.pay);
   if (!pay) reasons.push("no pay range, so a paid role cannot be confirmed");
@@ -215,7 +243,11 @@ export function mapSourceCandidate(
     reasons.push(`the posting deadline (${until}) has passed`);
 
   if (reasons.length > 0 || !jobId || !title || !agency || !description)
-    return { ok: false, reasons };
+    return {
+      ok: false,
+      reasons,
+      needsBorough: reasons.length === 1 && reasons[0] === boroughReason,
+    };
 
   const verifiedAt = new Date(options.verifiedAt).toISOString();
   const url = jobsNycSourceUrl(jobId);
@@ -283,7 +315,12 @@ export function mapSourceCandidate(
       "rule:cost",
       `${(pay as NonNullable<typeof pay>).excerpt}. ${MAPPING_RULES.cost}`,
     ),
-    borough: row("work_location", location as string),
+    borough: statedBorough
+      ? row("work_location", location as string)
+      : row(
+          "curator",
+          `Borough ${String(override)} chosen by the reviewing curator; work_location "${location ?? ""}" names no single borough.`,
+        ),
     compensation_summary: row(
       "salary_range_from, salary_range_to, salary_frequency",
       (pay as NonNullable<typeof pay>).excerpt,
@@ -331,4 +368,18 @@ export function eventTypeForSourceDiff(
   if (classification === "new") return "newly_verified";
   if (classification !== "updated") return null;
   return "post_until" in changes ? "deadline_changed" : "newly_verified";
+}
+
+/** The public entry URL a Jobs NYC candidate publishes to, or null. */
+export function publishedSourceUrlFor(data: unknown): string | null {
+  if (typeof data !== "object" || data === null) return null;
+  const c = data as {
+    schemaVersion?: unknown;
+    sourceKind?: unknown;
+    sourceKey?: unknown;
+  };
+  if (c.schemaVersion !== 2 || c.sourceKind !== "jobs-nyc") return null;
+  if (typeof c.sourceKey !== "string" || !c.sourceKey.trim()) return null;
+  // Same normalization the publish path applies to source_url.
+  return new URL(jobsNycSourceUrl(c.sourceKey.trim())).toString();
 }

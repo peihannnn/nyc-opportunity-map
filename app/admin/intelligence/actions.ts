@@ -5,25 +5,57 @@ import postgres from "postgres";
 
 import { isCurator } from "@/lib/auth/authorize";
 import {
+  closeListing,
   publishCandidate,
   rejectCandidate,
+  type CloseResult,
   type PublicationResult,
 } from "@/lib/intelligence/publication";
+import { BOROUGHS } from "@/lib/seed/types";
 import { getCurrentUser } from "@/lib/supabase/server";
 
 export async function approveCandidateAction(
   candidateId: string,
+  formData?: FormData,
 ): Promise<PublicationResult | { ok: false; reason: "unauthorized" }> {
+  const user = await getCurrentUser();
+  if (!isCurator(user) || !user?.id)
+    return { ok: false, reason: "unauthorized" };
+  // Only a known borough value is passed on; anything else is ignored.
+  const chosen = String(formData?.get("borough") ?? "");
+  const boroughOverride = (BOROUGHS as readonly string[]).includes(chosen)
+    ? chosen
+    : undefined;
+  const sql = connection();
+  try {
+    const result = await publishCandidate(sql, candidateId, user.id, {
+      boroughOverride,
+    });
+    if (result.ok) {
+      revalidatePath("/");
+      revalidatePath("/directory");
+      revalidatePath("/admin/intelligence");
+    }
+    return result;
+  } finally {
+    await sql.end();
+  }
+}
+
+export async function closeListingAction(
+  candidateId: string,
+): Promise<CloseResult | { ok: false; reason: "unauthorized" }> {
   const user = await getCurrentUser();
   if (!isCurator(user) || !user?.id)
     return { ok: false, reason: "unauthorized" };
   const sql = connection();
   try {
-    const result = await publishCandidate(sql, candidateId, user.id);
+    const result = await closeListing(sql, candidateId, user.id);
     if (result.ok) {
       revalidatePath("/");
       revalidatePath("/directory");
       revalidatePath("/admin/intelligence");
+      revalidatePath(`/admin/intelligence/${candidateId}`);
     }
     return result;
   } finally {
