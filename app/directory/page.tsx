@@ -31,7 +31,7 @@ import { getEntries, getLastUpdated } from "@/lib/entries/server-queries";
 export const metadata: Metadata = {
   title: "Directory — Opportunity Map",
   description:
-    "Browse and search credible NYC learning, career-readiness, mentorship, community, and scholarship programs.",
+    "Search entry-level and student jobs with NYC government agencies, each linked to its official posting.",
 };
 
 // This page depends on live request query params and the database, so it must
@@ -79,8 +79,8 @@ export default async function DirectoryPage({
           Opportunity Directory
         </h1>
         <p className="mt-2 max-w-2xl text-sm text-gray-600 sm:text-base">
-          Credible pathways to learning, work, and community support across the
-          five NYC boroughs.
+          Entry-level and student jobs with NYC government agencies, each
+          reviewed before publishing and linked to its official posting.
         </p>
         <p className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           <Link

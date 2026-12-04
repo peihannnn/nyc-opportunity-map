@@ -11,7 +11,7 @@ const DECISIONS = [
   {
     title: "Trust before comprehensiveness",
     choice:
-      "Every program carries an original source and verification date. Entries can be hidden or retired without deleting their history.",
+      "Every listing carries an original source and verification date. Entries can be hidden or retired without deleting their history.",
     tradeoff:
       "The directory grows more slowly, but visitors can judge the evidence behind each listing.",
   },
@@ -32,39 +32,39 @@ const DECISIONS = [
   {
     title: "Geographic honesty",
     choice:
-      "Only verified coordinates become map markers. Programs without coordinates remain visible in an accessible text list.",
+      "Only verified coordinates become map markers. Listings without coordinates remain visible in an accessible text list.",
     tradeoff:
-      "The map may look less complete, but it never invents precision by placing programs at borough centroids.",
+      "The map may look less complete, but it never invents precision by placing listings at borough centroids.",
   },
 ] as const;
 
 const DELIVERY_STAGES = [
   {
-    label: "Discover",
+    label: "Capture",
     detail:
-      "A curator identifies relevant programs from official organization and public-sector sources.",
+      "Official NYC Open Data is captured as immutable, hashed snapshots and compared with the previous capture to detect material changes.",
   },
   {
-    label: "Validate",
+    label: "Map and validate",
     detail:
-      "Shared validation checks required fields, URL syntax, controlled values, and optional discovery tags.",
+      "A deterministic mapper fills each field only from source text or a published rule; an optional LLM step may add eligibility details only when its quote appears word for word in the posting.",
   },
   {
     label: "Publish",
     detail:
-      "The public query layer excludes hidden and retired records before directory or map views receive data.",
+      "A curator approves each listing; nothing publishes automatically. The public query layer excludes hidden, retired, and closed records.",
   },
   {
     label: "Maintain",
     detail:
-      "Verification thresholds, stale warnings, and a failure-tolerant weekly source sweep turn freshness into an operating process.",
+      "Expired or withdrawn postings are closed by a curator, and a failure-tolerant weekly source sweep checks that official links still work.",
   },
 ] as const;
 
 const MEASUREMENT = [
   {
     label: "Discovery",
-    question: "Can visitors reach a relevant program without knowing its name?",
+    question: "Can visitors reach a relevant listing without knowing its name?",
     signals:
       "Search success, useful filter combinations, and zero-result recovery.",
   },
@@ -72,7 +72,7 @@ const MEASUREMENT = [
     label: "Action",
     question: "Does the product help someone take a credible next step?",
     signals:
-      "Program-detail engagement and outbound visits to official application pages.",
+      "Listing-detail engagement and outbound visits to official application pages.",
   },
   {
     label: "Trust",
@@ -94,10 +94,10 @@ export default function ProductStoryPage() {
             Designing opportunity discovery around trust, not ranking.
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-8 text-blue-100">
-            Opportunity Map is a privacy-first directory for students and
-            early-career New Yorkers. The product turns fragmented public
-            program information into a searchable experience while making
-            uncertainty, freshness, and coverage gaps visible.
+            Opportunity Map lists entry-level and student jobs with NYC
+            government agencies for young adults starting their careers. It
+            turns the city&rsquo;s official job data into reviewed listings
+            while making evidence, freshness, and gaps visible.
           </p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
             <Link
@@ -139,19 +139,19 @@ export default function ProductStoryPage() {
             <p>
               The core user job is:{" "}
               <strong>
-                help me find a credible next step that fits my stage, location,
-                and budget without asking me to disclose sensitive personal
-                information.
+                help me find a real job I can apply to now, and show me the
+                official evidence, without asking me to disclose sensitive
+                personal information.
               </strong>
             </p>
             <div className="grid gap-4 sm:grid-cols-3">
               <BriefCard
                 label="Primary users"
-                value="High school students, college students, and early-career New Yorkers"
+                value="College students, recent graduates, and early-career New Yorkers"
               />
               <BriefCard
                 label="Core action"
-                value="Find, verify, and visit an official program source"
+                value="Find, verify, and visit an official job posting"
               />
               <BriefCard
                 label="Key constraint"
@@ -313,10 +313,10 @@ export default function ProductStoryPage() {
               Build depth before adding breadth.
             </h2>
             <p className="mt-3 max-w-3xl leading-7 text-slate-700">
-              The next product milestones are richer application-status data, a
-              complete curator verification workflow, a larger manually verified
-              dataset, privacy-preserving correction reports, and automated
-              accessibility and performance gates.
+              The next milestones are a measured extraction result on
+              hand-labeled postings, a public deployment, a genuinely free
+              training source, and automated accessibility and performance
+              gates.
             </p>
           </div>
           <Link
