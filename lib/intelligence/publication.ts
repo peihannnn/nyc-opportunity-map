@@ -54,6 +54,15 @@ export async function publishCandidate(
     const candidate = candidates[0];
     if (!candidate) return { ok: false, reason: "not_found" } as const;
 
+    if (
+      candidate.normalizedData !== null &&
+      typeof candidate.normalizedData === "object" &&
+      "schemaVersion" in candidate.normalizedData &&
+      candidate.normalizedData.schemaVersion === 2
+    ) {
+      return { ok: false, reason: "not_publishable" } as const;
+    }
+
     if (candidate.reviewStatus === "approved") {
       const existing = await tx<{ entryId: string; eventId: string }[]>`
         SELECT entry_id AS "entryId", id AS "eventId"
@@ -68,7 +77,8 @@ export async function publishCandidate(
     if (
       candidate.reviewStatus !== "pending" ||
       candidate.classification === "invalid" ||
-      candidate.classification === "no_change"
+      candidate.classification === "no_change" ||
+      candidate.classification === "closed"
     ) {
       return { ok: false, reason: "not_publishable" } as const;
     }

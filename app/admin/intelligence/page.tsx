@@ -31,6 +31,7 @@ export default async function IntelligenceQueuePage() {
             {candidates.map((item) => {
               const data = item.normalizedData as {
                 entry?: { program_name?: string };
+                fields?: { business_title?: string; course_name?: string };
               };
               return (
                 <li
@@ -47,7 +48,10 @@ export default async function IntelligenceQueuePage() {
                       </span>
                     </div>
                     <p className="mt-2 font-semibold text-slate-950">
-                      {data.entry?.program_name ?? "Invalid candidate"}
+                      {data.entry?.program_name ??
+                        data.fields?.business_title ??
+                        data.fields?.course_name ??
+                        "Invalid candidate"}
                     </p>
                     <p className="mt-1 text-sm text-slate-600">
                       {item.sourceName} · captured{" "}

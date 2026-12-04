@@ -11,6 +11,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import type { InferInsertModel, InferSelectModel } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 
 /**
  * Database schema for the Opportunity Map.
@@ -131,15 +132,17 @@ export const sourceSnapshots = pgTable(
     httpStatus: integer("http_status"),
     contentType: text("content_type"),
     contentHash: text("content_hash"),
+    snapshotPerFetch: boolean("snapshot_per_fetch").notNull().default(false),
     body: text("body"),
     fetchStatus: text("fetch_status").notNull(),
     errorCode: text("error_code"),
   },
   (table) => [
-    uniqueIndex("source_snapshots_source_hash_uidx").on(
-      table.sourceId,
-      table.contentHash,
-    ),
+    uniqueIndex("source_snapshots_source_hash_uidx")
+      .on(table.sourceId, table.contentHash)
+      .where(
+        sql`${table.contentHash} IS NOT NULL AND ${table.snapshotPerFetch} = false`,
+      ),
     index("source_snapshots_source_captured_idx").on(
       table.sourceId,
       table.capturedAt,

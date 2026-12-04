@@ -91,6 +91,80 @@ describe("atomic candidate publication", () => {
       SELECT count(*)::int AS count FROM source_snapshots WHERE source_id = ${sourceId}
     `;
     expect(count[0]?.count).toBe(1);
+
+    await expect(sql`
+      INSERT INTO source_snapshots (
+        source_id, requested_url, content_hash, body, fetch_status
+      ) VALUES (
+        ${sourceId}, ${canonicalUrl}, ${first.contentHash},
+        'duplicate body', 'captured'
+      )
+    `).rejects.toMatchObject({ code: "23505" });
+  });
+
+  it("returns one snapshot when ordinary captures race, while per-fetch captures repeat", async () => {
+    const sourceId = randomUUID();
+    const canonicalUrl = `https://example.org/race/${sourceId}`;
+    await sql`
+      INSERT INTO source_registry (id, name, adapter_key, canonical_url)
+      VALUES (${sourceId}, 'Race source', 'dycd-syep', ${canonicalUrl})
+    `;
+    const source: schema.SourceRegistry = {
+      id: sourceId,
+      name: "Race source",
+      adapterKey: "dycd-syep",
+      canonicalUrl,
+      active: true,
+      reviewCadenceDays: 30,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+    const fetcher = (async () =>
+      new Response("same content", {
+        status: 200,
+        headers: { "content-type": "text/html" },
+      })) as typeof fetch;
+    const parallel = postgres(testUrl.toString(), { max: 2 });
+    const database = drizzle(parallel, { schema });
+    let first: schema.SourceSnapshot;
+    let second: schema.SourceSnapshot;
+    try {
+      [first, second] = await Promise.all([
+        captureAndStoreSource(database, source, { fetcher }),
+        captureAndStoreSource(database, source, { fetcher }),
+      ]);
+    } finally {
+      await parallel.end();
+    }
+    expect(second.id).toBe(first.id);
+    const ordinaryCount = await sql<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM source_snapshots WHERE source_id = ${sourceId}
+    `;
+    expect(ordinaryCount[0]?.count).toBe(1);
+
+    const sequentialDatabase = drizzle(sql, { schema });
+    const perFetchFirst = await captureAndStoreSource(
+      sequentialDatabase,
+      source,
+      {
+        fetcher,
+        snapshotPerFetch: true,
+      },
+    );
+    const perFetchSecond = await captureAndStoreSource(
+      sequentialDatabase,
+      source,
+      {
+        fetcher,
+        snapshotPerFetch: true,
+      },
+    );
+    expect(perFetchSecond.id).not.toBe(perFetchFirst.id);
+    const perFetchCount = await sql<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM source_snapshots
+      WHERE source_id = ${sourceId} AND snapshot_per_fetch = true
+    `;
+    expect(perFetchCount[0]?.count).toBe(2);
   });
 
   it("runs the registered adapter from capture through a review candidate", async () => {
@@ -330,6 +404,41 @@ describe("atomic candidate publication", () => {
     expect(await publishCandidate(sql, candidateId, reviewerId)).toEqual({
       ok: false,
       reason: "not_publishable",
+    });
+  });
+
+  it("rejects schema version 2 source candidates before publishing", async () => {
+    const fixture = parseFixture("dycd-syep-baseline.html");
+    const candidateId = await insertCandidate(fixture, "new");
+    await sql`
+      UPDATE opportunity_candidates
+      SET normalized_data = ${JSON.stringify({
+        schemaVersion: 2,
+        sourceKind: "jobs-nyc",
+        sourceKey: "test-posting",
+        fields: { title: "Source-only posting" },
+      })}::jsonb
+      WHERE id = ${candidateId}
+    `;
+    const before = await sql<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM entries
+    `;
+    expect(await publishCandidate(sql, candidateId, randomUUID())).toEqual({
+      ok: false,
+      reason: "not_publishable",
+    });
+    const state = await sql<
+      { count: number; events: number; status: string }[]
+    >`
+      SELECT
+        (SELECT count(*)::int FROM entries) AS count,
+        (SELECT count(*)::int FROM opportunity_events WHERE candidate_id = ${candidateId}) AS events,
+        (SELECT review_status FROM opportunity_candidates WHERE id = ${candidateId}) AS status
+    `;
+    expect(state[0]).toEqual({
+      count: before[0]?.count,
+      events: 0,
+      status: "pending",
     });
   });
 });

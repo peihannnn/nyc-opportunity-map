@@ -2,8 +2,10 @@ import type { Entry } from "@/lib/db/schema";
 import type { SeedRecord } from "@/lib/seed/types";
 import {
   normalizeCandidate,
+  stableStringify,
   type CandidateClassification,
   type NormalizedCandidateV1,
+  type SourceCandidateV2,
 } from "./contracts";
 
 export const MATERIAL_FIELDS = [
@@ -35,6 +37,48 @@ export interface FieldChange {
 export interface CandidateDiff {
   classification: CandidateClassification;
   changes: Record<string, FieldChange>;
+}
+
+export interface SourceCandidateDiff extends CandidateDiff {
+  materialFields: string[];
+}
+
+/** Compares source facts without making publication claims. */
+export function diffSourceCandidate(
+  candidate: SourceCandidateV2 | null,
+  previous: SourceCandidateV2 | null,
+): SourceCandidateDiff {
+  if (!candidate && !previous)
+    throw new Error("At least one candidate is required.");
+  if (!candidate)
+    return { classification: "closed", changes: {}, materialFields: [] };
+  if (!previous)
+    return { classification: "new", changes: {}, materialFields: [] };
+  if (
+    candidate.sourceKey !== previous.sourceKey ||
+    candidate.sourceKind !== previous.sourceKind
+  ) {
+    throw new Error("Cannot compare different source records.");
+  }
+  const changes: Record<string, FieldChange> = {};
+  for (const field of new Set([
+    ...Object.keys(previous.fields),
+    ...Object.keys(candidate.fields),
+  ])) {
+    const before = previous.fields[field] ?? null;
+    const after = candidate.fields[field] ?? null;
+    if (stableStringify(before) !== stableStringify(after))
+      changes[field] = { before, after };
+  }
+  const material =
+    candidate.sourceKind === "jobs-nyc"
+      ? new Set(["post_until", "pay"])
+      : new Set(["cost"]);
+  return {
+    classification: Object.keys(changes).length ? "updated" : "no_change",
+    changes,
+    materialFields: Object.keys(changes).filter((field) => material.has(field)),
+  };
 }
 
 export function diffCandidate(

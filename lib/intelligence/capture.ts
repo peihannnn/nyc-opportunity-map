@@ -35,6 +35,8 @@ export interface CaptureOptions {
   fetcher?: typeof fetch;
   timeoutMs?: number;
   maxBytes?: number;
+  /** Open-data pages keep a new immutable snapshot even when bytes repeat. */
+  snapshotPerFetch?: boolean;
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -153,6 +155,21 @@ export async function captureAndStoreSource(
 ): Promise<SourceSnapshot> {
   const capture = await captureOfficialSource(source, options);
   if (capture.ok) {
+    if (!options.snapshotPerFetch) {
+      const existing = await db
+        .select()
+        .from(sourceSnapshots)
+        .where(
+          and(
+            eq(sourceSnapshots.sourceId, source.id),
+            eq(sourceSnapshots.contentHash, capture.contentHash),
+            eq(sourceSnapshots.snapshotPerFetch, false),
+          ),
+        )
+        .orderBy(desc(sourceSnapshots.capturedAt))
+        .limit(1);
+      if (existing[0]) return existing[0];
+    }
     const inserted = await db
       .insert(sourceSnapshots)
       .values({
@@ -162,26 +179,28 @@ export async function captureAndStoreSource(
         httpStatus: capture.httpStatus,
         contentType: capture.contentType,
         contentHash: capture.contentHash,
+        snapshotPerFetch: options.snapshotPerFetch === true,
         body: capture.body,
         fetchStatus: "captured",
       })
       .onConflictDoNothing()
       .returning();
     if (inserted[0]) return inserted[0];
-    const existing = await db
-      .select()
-      .from(sourceSnapshots)
-      .where(
-        and(
-          eq(sourceSnapshots.sourceId, source.id),
-          eq(sourceSnapshots.contentHash, capture.contentHash),
-        ),
-      )
-      .orderBy(desc(sourceSnapshots.capturedAt))
-      .limit(1);
-    if (!existing[0])
-      throw new Error("Snapshot deduplication returned no row.");
-    return existing[0];
+    if (!options.snapshotPerFetch) {
+      const existing = await db
+        .select()
+        .from(sourceSnapshots)
+        .where(
+          and(
+            eq(sourceSnapshots.sourceId, source.id),
+            eq(sourceSnapshots.contentHash, capture.contentHash),
+            eq(sourceSnapshots.snapshotPerFetch, false),
+          ),
+        )
+        .limit(1);
+      if (existing[0]) return existing[0];
+    }
+    throw new Error("Snapshot insert returned no row.");
   }
   const inserted = await db
     .insert(sourceSnapshots)

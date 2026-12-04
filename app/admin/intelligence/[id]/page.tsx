@@ -20,8 +20,12 @@ export default async function CandidateReviewPage({
     string,
     { before?: unknown; after?: unknown }
   >;
+  const materialFields = Array.isArray(candidate.normalizedData.materialFields)
+    ? candidate.normalizedData.materialFields
+    : [];
   const canApprove =
     candidate.reviewStatus === "pending" &&
+    candidate.normalizedData.schemaVersion === 1 &&
     (candidate.classification === "new" ||
       candidate.classification === "updated") &&
     candidate.validationErrors.length === 0;
@@ -39,6 +43,20 @@ export default async function CandidateReviewPage({
         <Meta label="Captured" value={snapshot.capturedAt.toISOString()} />
         <Meta label="Review state" value={candidate.reviewStatus} />
       </dl>
+      {candidate.normalizedData.schemaVersion === 2 ? (
+        <section className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <h2 className="font-semibold text-amber-950">
+            Source facts awaiting Entry review
+          </h2>
+          <p className="mt-1 text-sm text-amber-900">
+            These facts are captured for comparison and cannot be published
+            directly.
+          </p>
+          <pre className="mt-4 max-h-[28rem] overflow-auto whitespace-pre-wrap text-xs text-amber-950">
+            {JSON.stringify(candidate.normalizedData.fields, null, 2)}
+          </pre>
+        </section>
+      ) : null}
       {candidate.validationErrors.length ? (
         <section className="mt-6 rounded-xl border border-red-200 bg-red-50 p-5">
           <h2 className="font-semibold text-red-950">Validation problems</h2>
@@ -50,11 +68,9 @@ export default async function CandidateReviewPage({
         </section>
       ) : null}
       <section className="mt-8">
-        <h2 className="text-xl font-semibold text-slate-950">
-          Before and after
-        </h2>
+        <h2 className="text-xl font-semibold text-slate-950">Field changes</h2>
         {Object.keys(changes).length === 0 ? (
-          <p className="mt-3 text-slate-600">No material field changes.</p>
+          <p className="mt-3 text-slate-600">No field changes.</p>
         ) : (
           <div className="mt-4 overflow-x-auto">
             <table className="w-full border-collapse text-left text-sm">
@@ -71,7 +87,10 @@ export default async function CandidateReviewPage({
                     key={field}
                     className="border-b border-slate-200 align-top"
                   >
-                    <th className="p-3 font-medium text-slate-900">{field}</th>
+                    <th className="p-3 font-medium text-slate-900">
+                      {field}
+                      {materialFields.includes(field) ? " · material" : ""}
+                    </th>
                     <td className="p-3 text-slate-600">
                       {display(change.before)}
                     </td>
@@ -147,5 +166,7 @@ function display(value: unknown) {
     ? "Not confirmed"
     : Array.isArray(value)
       ? value.join(", ")
-      : String(value);
+      : typeof value === "object"
+        ? JSON.stringify(value)
+        : String(value);
 }

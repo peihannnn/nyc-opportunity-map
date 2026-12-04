@@ -4,9 +4,10 @@ import type { SeedRecord } from "@/lib/seed/types";
 import { validateSeedRecord } from "@/lib/seed/validate";
 
 export const CANDIDATE_SCHEMA_VERSION = 1 as const;
+export const SOURCE_CANDIDATE_SCHEMA_VERSION = 2 as const;
 export type OpportunityType = "paid_work" | "free_training";
 export type CandidateClassification =
-  "new" | "updated" | "no_change" | "invalid";
+  "new" | "updated" | "no_change" | "closed" | "invalid";
 export type ReviewStatus = "pending" | "approved" | "rejected";
 
 export interface FieldEvidence {
@@ -18,6 +19,20 @@ export interface NormalizedCandidateV1 {
   schemaVersion: typeof CANDIDATE_SCHEMA_VERSION;
   opportunityType: OpportunityType;
   entry: SeedRecord;
+}
+
+/** Source facts awaiting review and mapping to the public Entry contract. */
+export interface SourceCandidateV2 {
+  schemaVersion: typeof SOURCE_CANDIDATE_SCHEMA_VERSION;
+  sourceKind: "jobs-nyc" | "sbs-courses";
+  sourceKey: string;
+  fields: Record<string, unknown>;
+}
+
+export function fingerprintSourceCandidate(
+  candidate: SourceCandidateV2,
+): string {
+  return createHash("sha256").update(stableStringify(candidate)).digest("hex");
 }
 
 export type CandidateEvidence = Partial<
