@@ -27,7 +27,7 @@ export function SiteHeader() {
             OM
           </span>
           <span className="font-semibold tracking-tight text-slate-950">
-            Opportunity Map
+            NYC Opportunity Map
           </span>
         </Link>
 

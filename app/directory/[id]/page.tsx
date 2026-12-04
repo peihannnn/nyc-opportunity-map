@@ -39,10 +39,10 @@ export async function generateMetadata({
   const { id } = await params;
   const entry = await getEntryById(id);
   if (entry === null) {
-    return { title: "Program not found — Opportunity Map" };
+    return { title: "Program not found — NYC Opportunity Map" };
   }
   return {
-    title: `${entry.programName} — Opportunity Map`,
+    title: `${entry.programName} — NYC Opportunity Map`,
     description: entry.description.slice(0, 160),
   };
 }

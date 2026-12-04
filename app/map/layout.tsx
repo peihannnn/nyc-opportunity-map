@@ -6,7 +6,7 @@ import type { Metadata } from "next";
  * so the title/description live here in the route's layout.
  */
 export const metadata: Metadata = {
-  title: "Map view — Opportunity Map",
+  title: "Map view — NYC Opportunity Map",
   description:
     "Explore NYC opportunity programs on a map of the five boroughs, with a text alternative and an honest view of coverage.",
 };

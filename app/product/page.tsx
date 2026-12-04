@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 export const metadata: Metadata = {
-  title: "Product story — Opportunity Map",
+  title: "Product story — NYC Opportunity Map",
   description:
-    "The product strategy, trust model, technical architecture, and roadmap behind Opportunity Map.",
+    "The product strategy, trust model, technical architecture, and roadmap behind NYC Opportunity Map.",
 };
 
 const DECISIONS = [
@@ -94,7 +94,7 @@ export default function ProductStoryPage() {
             Designing opportunity discovery around trust, not ranking.
           </h1>
           <p className="mt-6 max-w-3xl text-lg leading-8 text-blue-100">
-            Opportunity Map lists entry-level and student jobs with NYC
+            NYC Opportunity Map lists entry-level and student jobs with NYC
             government agencies for young adults starting their careers. It
             turns the city&rsquo;s official job data into reviewed listings
             while making evidence, freshness, and gaps visible.
