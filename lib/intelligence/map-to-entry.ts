@@ -62,6 +62,8 @@ export const MAPPING_RULES = {
     'Jobs NYC career level "Entry-Level" is shown as "Recent Graduate / Early Career".',
   schedule: 'Jobs NYC code "F" is shown as "Full-time" and "P" as "Part-time".',
   cost: 'A Jobs NYC posting with a salary range is classified as "Paid".',
+  residency:
+    'Residency comes from the official residency_requirement field and is shown word for word. It is summarized as "Yes" when that text says New York City residency is required (including "within 90 days of appointment") and "No" when it says residency is not required; any other wording is shown without a summary.',
   borough:
     "The borough is set when the posting's location text names exactly one borough. Otherwise a curator must choose it before publishing, and the listing records that a curator set it.",
 } as const;
@@ -152,13 +154,6 @@ function extractedLines(extracted: StoredExtraction | undefined): {
       `Minimum age: ${String(age.value)} (as posted: "${age.evidence_quote}")`,
     );
     quotes.push(age.evidence_quote);
-  }
-  const residency = get("residency_required");
-  if (residency) {
-    lines.push(
-      `NYC residency required: ${residency.value === "yes" ? "Yes" : "No"} (as posted: "${residency.evidence_quote}")`,
-    );
-    quotes.push(residency.evidence_quote);
   }
   const documents = get("documents_or_materials");
   if (documents) {
@@ -259,7 +254,16 @@ export function mapSourceCandidate(
 
   const extracted = extractedLines(candidate.extracted);
   const apply = str(f.to_apply);
+  const residencyText = str(f.residency_text);
+  const residency = residencyText ? residencyFromSource(residencyText) : null;
   const notes = [
+    ...(residencyText
+      ? [
+          residency
+            ? `NYC residency required: ${residency === "yes" ? "Yes" : "No"} (official: "${residencyText}")`
+            : `Residency (official): "${residencyText}"`,
+        ]
+      : []),
     ...extracted.lines,
     ...(apply ? [`How to apply (as posted): ${apply}`] : []),
   ];
@@ -345,8 +349,18 @@ export function mapSourceCandidate(
         );
   if (notes.length)
     evidence.eligibility_notes = row(
-      "extracted evidence quotes; to_apply",
-      [...extracted.quotes, ...(apply ? [apply] : [])].join(" | "),
+      "rule:residency_requirement; extracted evidence quotes; to_apply",
+      [
+        ...(residencyText
+          ? [
+              residency
+                ? `${residencyText} (${MAPPING_RULES.residency})`
+                : residencyText,
+            ]
+          : []),
+        ...extracted.quotes,
+        ...(apply ? [apply] : []),
+      ].join(" | "),
     );
 
   return {
@@ -382,4 +396,22 @@ export function publishedSourceUrlFor(data: unknown): string | null {
   if (typeof c.sourceKey !== "string" || !c.sourceKey.trim()) return null;
   // Same normalization the publish path applies to source_url.
   return new URL(jobsNycSourceUrl(c.sourceKey.trim())).toString();
+}
+
+const RESIDENCY_NOT_REQUIRED =
+  /\bresidency\b[^.]*\bnot required\b|\bno residency requirements?\b/i;
+const RESIDENCY_REQUIRED =
+  /\b(new york city|nyc) residency (is )?(generally )?required\b/i;
+
+/**
+ * Summarizes the official residency_requirement text as "yes" or "no" only
+ * when its wording is unambiguous; otherwise returns null and the text is
+ * shown as written. New York State residency, or residency in "the City or
+ * nearby counties", is not NYC residency and is left unsummarized.
+ */
+export function residencyFromSource(text: string): "yes" | "no" | null {
+  const no = RESIDENCY_NOT_REQUIRED.test(text);
+  const yes = RESIDENCY_REQUIRED.test(text);
+  if (no === yes) return null;
+  return yes ? "yes" : "no";
 }

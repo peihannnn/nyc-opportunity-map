@@ -26,7 +26,6 @@ const casesDir = resolve(process.cwd(), "evals/cases");
 
 /** The fields shown on public listings (see evals/LABELING_GUIDE.md). */
 const MINIMUM_SET = [
-  "residency_required",
   "education_requirement",
   "minimum_age",
   "documents_or_materials",
@@ -128,7 +127,11 @@ const server = createServer(async (req, res) => {
         resolve(casesDir, `${id}.json`),
         `${JSON.stringify(evalCase, null, 2)}\n`,
       );
-      return json(200, { saved: true, labeled: labeledCount(evalCase) });
+      return json(200, {
+        saved: true,
+        labeled: labeledCount(evalCase),
+        total: MINIMUM_SET.length,
+      });
     }
     return json(405, { error: "Method not allowed." });
   } catch (error) {
@@ -177,17 +180,16 @@ const PAGE = /* html */ `<!doctype html>
 </style>
 </head>
 <body>
-<nav aria-label="Cases"><h1>Cases</h1><p class="hint">15 Jobs NYC postings, 4 fields each.</p><div id="list"></div></nav>
+<nav aria-label="Cases"><h1>Cases</h1><p class="hint">15 Jobs NYC postings, 3 fields each.</p><div id="list"></div></nav>
 <main><h1 id="title">Choose a case</h1><p class="hint">Select words in the posting, then press "Use selected text" under a field. Highlighted text is a saved quote.</p><div id="source"></div></main>
 <aside aria-label="Labels"><h1>Labels</h1>
-  <p class="hint">Rules: "preferred" is not required. Conditional residency ("within 90 days") is "yes". When unsure, choose Not stated. Full rules: evals/LABELING_GUIDE.md.</p>
+  <p class="hint">Rules: "preferred" is not required. When unsure, choose Not stated. Full rules: evals/LABELING_GUIDE.md.</p>
   <form id="form"></form>
   <button class="act" type="submit" form="form">Save labels</button>
   <div id="status" role="status" aria-live="polite"></div>
 </aside>
 <script>
 const NAMES = {
-  residency_required: "NYC residency required",
   education_requirement: "Education requirement",
   minimum_age: "Minimum age",
   documents_or_materials: "Documents to submit",
@@ -304,7 +306,7 @@ document.getElementById("form").onsubmit = async (e) => {
   if (!res.ok) return setStatus("Not saved: " + (out.errors || [out.error]).join("; "), true);
   fields = fields.map(f => ({ ...f, label: body[f.name] }));
   renderSource(); loadList();
-  setStatus("Saved. " + out.labeled + " of 4 fields labeled.", false);
+  setStatus("Saved. " + out.labeled + " of " + out.total + " fields labeled.", false);
 };
 
 loadList();

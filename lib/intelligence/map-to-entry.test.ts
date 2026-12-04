@@ -8,6 +8,7 @@ import {
   jobsNycSourceUrl,
   mapSourceCandidate,
   publishedSourceUrlFor,
+  residencyFromSource,
 } from "./map-to-entry";
 
 const OPTIONS = { verifiedAt: "2026-12-04T12:00:00.000Z", today: "2026-12-04" };
@@ -116,11 +117,6 @@ describe("mapSourceCandidate (jobs-nyc)", () => {
           evidence_quote: "at least 18 years old",
           source_field: "x",
         },
-        residency_required: {
-          value: "yes",
-          evidence_quote: "Residency in New York City is required",
-          source_field: "x",
-        },
         education_requirement: "Not confirmed",
       },
     };
@@ -129,7 +125,6 @@ describe("mapSourceCandidate (jobs-nyc)", () => {
     if (!mapped.ok) return;
     const notes = mapped.input.entry.eligibility_notes ?? "";
     expect(notes).toContain("Minimum age: 18");
-    expect(notes).toContain("NYC residency required: Yes");
     expect(notes).not.toContain("Education");
     expect(mapped.evidence.eligibility_notes?.excerpt).toContain(
       "at least 18 years old",
@@ -292,5 +287,68 @@ describe("publishedSourceUrlFor", () => {
       }),
     ).toBeNull();
     expect(publishedSourceUrlFor(null)).toBeNull();
+  });
+});
+
+describe("residency from the official field", () => {
+  it.each([
+    [
+      "New York City residency is generally required within 90 days of appointment. However, City Employees in certain titles may also reside in Nassau.",
+      "yes",
+    ],
+    [
+      "Residency in New York City, Nassau, Orange, Rockland, Suffolk, Putnam or Westchester counties required for employees with over two years of city service. New York City residency required within 90 days of hire for all other candidates.",
+      "yes",
+    ],
+    ["New York City Residency is not required for this position", "no"],
+    ["\u2022\tCity Residency is not required for this position.", "no"],
+    ["NYCHA has no residency requirements.", "no"],
+    [
+      "Required: New York State residency as of the first day of employment.",
+      null,
+    ],
+    [
+      "The New York State Public Officers Law requires that at the date of appointment, you must be a resident of the City of New York or of Nassau, Westchester, Suffolk, Orange, Rockland or Putnam counties.",
+      null,
+    ],
+  ])("%s -> %s", (text, expected) => {
+    expect(residencyFromSource(text)).toBe(expected);
+  });
+
+  it("shows the official text word for word with its summary and cites the rule", () => {
+    const text = "New York City Residency is not required for this position";
+    const mapped = mapSourceCandidate(job({ residency_text: text }), OPTIONS);
+    if (!mapped.ok) throw new Error("expected mapping");
+    expect(mapped.input.entry.eligibility_notes).toContain(
+      `NYC residency required: No (official: "${text}")`,
+    );
+    expect(mapped.evidence.eligibility_notes?.locator).toContain(
+      "rule:residency_requirement",
+    );
+    expect(mapped.evidence.eligibility_notes?.excerpt).toContain(text);
+  });
+
+  it("shows ambiguous official text without a yes/no summary", () => {
+    const text =
+      "Required: New York State residency as of the first day of employment.";
+    const mapped = mapSourceCandidate(job({ residency_text: text }), OPTIONS);
+    const notes = mapped.ok ? (mapped.input.entry.eligibility_notes ?? "") : "";
+    expect(notes).toContain(`Residency (official): "${text}"`);
+    expect(notes).not.toContain("NYC residency required");
+  });
+
+  it("ignores residency the model extracted; only the official field counts", () => {
+    const extracted = {
+      fields: {
+        residency_required: {
+          value: "yes",
+          evidence_quote: "Assist the program team.",
+          source_field: "x",
+        },
+      },
+    };
+    const mapped = mapSourceCandidate(job({}, { extracted }), OPTIONS);
+    const notes = mapped.ok ? (mapped.input.entry.eligibility_notes ?? "") : "";
+    expect(notes).not.toContain("residency");
   });
 });
