@@ -84,5 +84,6 @@ export async function rejectCandidateAction(
 function connection() {
   const url = process.env.DATABASE_URL;
   if (!url) throw new Error("DATABASE_URL is required.");
-  return postgres(url, { max: 1 });
+  // prepare: false: works behind a transaction-mode pooler (see lib/db).
+  return postgres(url, { max: 1, prepare: false });
 }
