@@ -14,9 +14,13 @@
 - [x] Brief 6: eval harness built and unit-tested (25 cases sampled in evals/cases)
 - [ ] YOU: hand-label the 25 cases per evals/LABELING_GUIDE.md (~45 min), then `npm run eval:run -- --run`
 
+## Blocking gap (needs a design decision)
+
+- [ ] Map schema-v2 open-data candidates onto public entries so approval can publish them. Today `publishCandidate` rejects v2 and the review UI disables Approve, so the public site cannot show ingested listings.
+
 ## Before going public
 
-- [ ] Full secret scan of git history (gitleaks or similar)
+- [x] Secret scan of git history: pattern scan clean (gitleaks not installed; not a full scan)
 - [x] GitHub URL in `app/product/page.tsx` verified: matches `origin` (peihannnn/nyc-opportunity-map), no change needed
 - [ ] Decide: keep `/product` page or replace with case study
 - [ ] Deploy, add live URL + 2-3 screenshots + short GIF to README
@@ -26,4 +30,4 @@
 
 ## Review
 
-Ran 2026-12-04: format:check, typecheck, lint, build pass; 308 unit/property tests pass (34 files). Not run: db:migration:smoke, test:db (need local Supabase), remote CI, secret scan, accessibility checks.
+Latest run 2026-12-04: format:check, typecheck, lint, build pass; 345 tests pass (36 files; one unrelated DB-timestamp test flaked once and passed on 3 re-runs). Not run: db:migration:smoke, test:db against hosted DB, remote CI, real-API extraction, eval scoring (labels pending), accessibility checks, a deploy.

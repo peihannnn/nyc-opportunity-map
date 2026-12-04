@@ -9,7 +9,10 @@ one question: _how do you turn messy official sources into listings a young
 person can trust, without publishing a fact nobody checked?_
 
 > **Status:** portfolio project, not a production service. The sections below
-> separate what is built from what is planned.
+> separate what is built from what is planned. In particular, the review step
+> that publishes to the public directory currently works for hand-built
+> candidates, not yet for the ingested open-data candidates (see
+> [What is not built yet](#what-is-not-built-yet)).
 
 ## How it works
 
@@ -40,8 +43,10 @@ Design rules that shape every stage:
 - Ingestion of two NYC Open Data sources: Jobs NYC Postings (entry-level/student,
   external) and the SBS Courses / Training Provider Listing, plus fixture-driven
   adapters for DYCD SYEP pages (`lib/intelligence/`).
-- Immutable snapshots, deterministic diffing, and a curator approval queue
-  (`/admin/intelligence`).
+- Immutable snapshots, deterministic diffing, and a curator review queue
+  (`/admin/intelligence`). Approval publishes schema-v1 candidates (the DYCD
+  SYEP fixtures). Ingested open-data candidates are schema v2: curators can
+  inspect their source facts and diffs, but cannot publish them yet.
 - Public directory with URL-backed filters, listing detail pages, an accessible
   map, and an Opportunity Pulse feed of approved changes.
 - Weekly source-health worker: five concurrent, timeout-bounded probes. Only two
@@ -53,6 +58,10 @@ Design rules that shape every stage:
 
 ## What is not built yet
 
+- **Publishing ingested open-data candidates.** Nothing yet maps a Jobs NYC or
+  SBS candidate onto a public directory entry, so the public directory still
+  shows hand-written development seed data. This is the main gap between the
+  pipeline and a demo that shows real listings.
 - **A measured extraction result.** LLM extraction with evidence-quote
   validation (`lib/intelligence/extract.ts`) and an eval harness
   (`scripts/eval/`, `evals/LABELING_GUIDE.md`) exist and are unit-tested with a
