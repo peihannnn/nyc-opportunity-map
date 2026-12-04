@@ -19,7 +19,7 @@ const geistMono = Geist_Mono({
 export const metadata: Metadata = {
   title: "Opportunity Map",
   description:
-    "Discover credible pathways to learning, work, and community support across the five NYC boroughs.",
+    "Verified entry-level and student jobs with NYC government agencies, from the city's official open data and reviewed before publishing.",
 };
 
 export default function RootLayout({

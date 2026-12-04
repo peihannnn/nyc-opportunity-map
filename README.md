@@ -1,5 +1,7 @@
 # Opportunity Map
 
+[![CI](https://github.com/peihannnn/nyc-opportunity-map/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/peihannnn/nyc-opportunity-map/actions/workflows/ci.yml)
+
 **Verified, change-aware listings of entry-level and student jobs with New
 York City government agencies, built from the city's official open data, for
 young adults starting their careers.**
@@ -143,7 +145,7 @@ supabase/     Local config and database migrations
 data/         Development seed and HTML fixtures
 docs/         Research, case study outline, local-dev notes
 docs/archive/ Superseded plans from earlier scopes (history only)
-.kiro/specs/  Requirements/design/tasks the code was built against
+.kiro/specs/  Original requirements/design/tasks (some describe the earlier, broader scope)
 ```
 
 ## Research and decisions

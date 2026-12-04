@@ -77,7 +77,7 @@ any fixture relationships.
 - `npm run lint`: passed with 0 errors and 1,149 warnings, all from the
   minified MapLibre worker distributed under `public/`.
 - `npm run build`: passed. Next.js reports its existing workspace-root
-  warning because another `package-lock.json` exists at `/Users/brooke/`.
+  warning because another `package-lock.json` exists at the home folder (`~`).
 - `npm test -- --run app/visual-demo/city-atlas`: 13 tests passed across 3
   files, including reducer transitions, playback preservation, local-date
   filtering, and activity layer contracts.

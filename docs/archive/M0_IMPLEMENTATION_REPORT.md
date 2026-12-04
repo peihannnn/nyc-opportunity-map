@@ -17,7 +17,7 @@ still uncommitted. That work was preserved.
 | TypeScript               | Pass               | `npm run typecheck`, exit 0                                                                                                                   |
 | ESLint                   | Pass               | `npm run lint`, exit 0                                                                                                                        |
 | Vitest                   | Pass               | 31 files, 283 tests                                                                                                                           |
-| Production build         | Pass with warning  | 15 routes built; Next.js warned that `/Users/brooke/package-lock.json` caused workspace-root inference                                        |
+| Production build         | Pass with warning  | 15 routes built; Next.js warned that `~/package-lock.json` caused workspace-root inference                                                    |
 | Formatting               | Fail, pre-existing | Nine files failed Prettier: `docs/local-dev.md`, three TypeScript files, `supabase/config.jsonc`, and four generated migration metadata files |
 | CI                       | Missing            | No `.github/workflows` file existed                                                                                                           |
 | Migrations               | Observed           | Three ordered migrations: base schema, RLS, actionable listing fields                                                                         |
@@ -116,7 +116,7 @@ generated all static pages, and completed route tracing.
 Two non-failing warnings remain:
 
 1. Vitest reports the upstream Vite CommonJS Node API deprecation warning.
-2. Next.js detects a second `/Users/brooke/package-lock.json` outside the
+2. Next.js detects a second `~/package-lock.json` outside the
    repository and warns about inferred workspace root. The external file was
    not modified because it is outside project scope.
 
