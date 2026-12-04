@@ -85,7 +85,8 @@ Design rules that shape every stage:
   accuracy claims yet.**
 - **A public deployment.** `vercel.json` is present, but no live demo is
   published.
-- Curator close/retire/reverification workflow and automated accessibility gates.
+- Curator retire and scheduled re-verification workflows, and automated
+  accessibility gates.
 
 ## Technical stack
 
