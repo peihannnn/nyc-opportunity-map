@@ -20,3 +20,7 @@ yarn.lock
 
 # Generated / minified data assets
 public/borough-boundaries.geojson
+
+# Generated eval data (labels are hand-edited; results are run output)
+/evals/cases/
+/evals/results/

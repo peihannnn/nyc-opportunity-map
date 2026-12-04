@@ -1,0 +1,29 @@
+{
+  "caseId": "jobs-nyc-792014",
+  "sourceKind": "jobs-nyc",
+  "sourceKey": "792014",
+  "inputs": {
+    "job_description": "The New York City Department of Correction (DOC) is an integral part of the City’s evolving criminal justice system, participating in reform initiatives and strategies aimed to move the City towards a smaller jail system without compromising public safety.  The DOC is responsible for maintaining a safe and secure environment for our employees, visitors, volunteers, and people in our custody.  Importantly, safe jails enable DOC to provide people in custody with the tools and opportunities they need to successfully re-enter their communities.  The DOC operates facilities and court commands across the five boroughs with more than 7,500 diverse professionals and knowledgeable experts.  Correction Officers, under supervision, maintain security and are responsible for the care, custody, control, job training and work performance of sentenced and detained inmates within New York City correctional facilities. They supervise inmate meals, visits, recreational programs, and other congregate activities; inspect assigned areas for conditions which threaten safety and security; conduct searches in order to detect contraband; complete forms and reports; maintain appropriate log books; communicate with other area Correction Officers to exchange pertinent information; issue verbal orders, announcements and explanations to inmates; observe inmates and make recommendations concerning medical and/or psychiatric referrals; safeguard Department supplies and equipment; escort inmates within and outside of the facility including their transportation in Departmental vehicles; respond to unusual incidents and disturbances; enforce security procedures in accordance with Department guidelines; request medical assistance for inmates when necessary; count and verify the number of inmates present in assigned areas; verify identification of inmates; supervise inmates of either sex; operate a motor vehicle; and perform related work.",
+    "to_apply": "For City employees: Go to Employee Self-Service (ESS) - www.nyc.gov/ess and search for Job ID# 792014 For all other applicants: Go to https://a127-jobs.nyc.gov and search for Job ID# 792014 Submission of a resume is not a guarantee that you will receive an interview. Only those candidates under consideration will be contacted."
+  },
+  "labels": {
+    "education_requirement": {
+      "status": "unlabeled"
+    },
+    "minimum_age": {
+      "status": "unlabeled"
+    },
+    "documents_or_materials": {
+      "status": "unlabeled"
+    },
+    "how_to_apply": {
+      "status": "unlabeled"
+    },
+    "residency_required": {
+      "status": "unlabeled"
+    },
+    "schedule_detail": {
+      "status": "unlabeled"
+    }
+  }
+}

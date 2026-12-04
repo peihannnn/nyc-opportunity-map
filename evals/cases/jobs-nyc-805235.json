@@ -1,0 +1,32 @@
+{
+  "caseId": "jobs-nyc-805235",
+  "sourceKind": "jobs-nyc",
+  "sourceKey": "805235",
+  "inputs": {
+    "job_description": "PROPOSED SALARY RANGE FOR THIS POSITION $39,970 - $43,460  The New York City Department of Homeless Services (DHS) is the largest organization in the United States dedicated to preventing and addressing homelessness. In partnership with other City Agencies and Nonprofit Organizations, DHS works to prevent homelessness before it begins, reduces street homelessness, provide temporary shelter, and connect individuals and families to stable housing-all with a focus on accountability, empathy, and equity.   DHS is committed to continuous improvement and employs innovative strategies to deliver high-quality services that support a swift transition from shelter to self-sufficiency. The agency manages hundreds of facilities and operates with a large team as well as a several billion-dollar budget to meet the diverse needs of New Yorkers experiencing homelessness.  The Division of Shelter Intake is responsible for the oversight of the day-to-day operations of the agency’s Single Adult, Adult Families and Families with Children’s intake and assessment sites, both directly run and contracted providers. This Division is responsible for ensuring that the City’s most vulnerable population can access shelter, per eligibility criteria, 24 hours a day, 7 days a week, 365 days a year.   The Department of Homeless Services (DHS) is recruiting for one (1) Community Assistant who will:  •\tPerform general housekeeping duties to maintain agency and regulatory standards for health and sanitation and will perform other routine tasks as it relates to the provision of client services.  •\tMaintain will clean restrooms, dorms, laundry rooms, common areas, outside perimeters, office space and other work areas, including the kitchen and cafeteria; remove and dispose litter and garbage; distribute and replenish toiletries and distribute and exchange linen.  •\tLoad and unload deliveries, stock supplies, maintain inventory records; transport household supplies, equipment, and client lockers, distribute client mail, remove, and store client belongings, organize the serving areas, and participate in food service; provide client escort service,  •\tAssist in monitoring client program activities, monitor client crowd control, and perform other job-related duties as required.  Hours/Schedule: Sunday through Thursday 12pm to 8pm (RDO Friday, Saturday).",
+    "minimum_qual_requirements": "1. There are no formal education or experience requirements for this position. However, the ability to understand and carry out simple instructions is required.  2. Candidates must be able to understand and be understood in English.",
+    "preferred_skills": "Excellent writing and communication, and computer skills.   •\tProficiency with CARES.",
+    "additional_information": "The Human Resources Administration/Department of Social Services/ Department of Homeless Services offers competitive salaries and the following benefits.  Generous Pension Plans (The New York Employees' Retirement System).  401(k) and Roth 457 Retirement Savings Programs.  U.S. Savings Bonds Flexible Spending Program.  Health Benefits, Dental, Vision Coverage, Prescription Drug Program.  Training and Professional Development.  Opportunity for Scholarship; College Savings Program.  Paid Holidays and Generous Annual Leave.",
+    "to_apply": "CLICK “APPLY NOW” BUTTON."
+  },
+  "labels": {
+    "education_requirement": {
+      "status": "unlabeled"
+    },
+    "minimum_age": {
+      "status": "unlabeled"
+    },
+    "documents_or_materials": {
+      "status": "unlabeled"
+    },
+    "how_to_apply": {
+      "status": "unlabeled"
+    },
+    "residency_required": {
+      "status": "unlabeled"
+    },
+    "schedule_detail": {
+      "status": "unlabeled"
+    }
+  }
+}

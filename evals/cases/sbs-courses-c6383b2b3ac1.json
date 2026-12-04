@@ -1,0 +1,33 @@
+{
+  "caseId": "sbs-courses-c6383b2b3ac1",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "a0af45017cfdd8d92a7fd2ab4c996c53d71904dcb9ad22eb7dbcb029446cbca2",
+  "inputs": {
+    "description": "This is the first required course and is a general introductory course. Upon successful completion of the 8 Hour Pre-Assignment Training Course  an examination is required. Upon successful completion of the exam  the student is issued a training certificate. This training certificate must accompany the student&#39;s security guard application when submitted to the New York Department of State. Once the application is submitted  the guard has ninety (90) days to complete the second training course;16 Hour On-The-Job Training Course for Security Guards. .",
+    "prerequisites": "N/A .",
+    "cost_includes": "Classroom Hours 8.0   Lab Hours 0.0   Internship Hours 0.0   Practical Hours 0.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Classroom Training",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

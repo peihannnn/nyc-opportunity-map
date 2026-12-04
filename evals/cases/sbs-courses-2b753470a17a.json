@@ -1,0 +1,33 @@
+{
+  "caseId": "sbs-courses-2b753470a17a",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "0fb10577f59459200f0d573ca64ccd8ed0f3de5cbc00b39fb78c39848250ee57",
+  "inputs": {
+    "description": "Concepts of Film Production offer Adobe Premiere  Editing and Software Usage Techniques  Screenwriting and Directing  Microphone  Description and Placement Techniques Camera Techniques  Media Business Environment  Visual Composition Audio  Computer Basics and Hardware  and Video labs. Upon completion of the training student will receive certificate of completion. . .Language (English) course cost includes ( Tuition  Books  Supplies  Materials) .",
+    "prerequisites": "High School Diploma or GED .",
+    "cost_includes": "Classroom Hours 100.0   Lab Hours 100.0   Internship Hours 0.0   Practical Hours 100.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Classroom Training",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

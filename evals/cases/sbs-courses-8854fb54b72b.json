@@ -1,0 +1,33 @@
+{
+  "caseId": "sbs-courses-8854fb54b72b",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "1d6e30e859ae78848a04918e37e625addcf7c8299ef878ee5f20775bc00fcdb1",
+  "inputs": {
+    "description": "A Business Analyst uses technical  analytical  and organizational skills and experience to facilitate the identification  design  and implementation of business and systems solutions in growing and evolving companies and organizations. The Business Analyst serves as the primary liaison between a business and external project stakeholders  documents business needs and requirements  and designs technical solutions as needed. The training program begins with an overview of Business Analysis and a section focused on the skills essential for the Business Analyst. It includes identification and planning of systems development projects  developing a Business Analysis  using Project Management software  structuring system logic requirements  information systems management  and object-oriented analysis and design. Upon completion of training student will receive a certificate of completion. . .Language (English) course cost includes (Tuition  Books  Supplies  Materials) .",
+    "prerequisites": "High School Diploma GED .",
+    "cost_includes": "Classroom Hours 30.0   Lab Hours 30.0   Internship Hours 30.0   Practical Hours 30.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Classroom Training",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

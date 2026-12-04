@@ -1,0 +1,33 @@
+{
+  "caseId": "sbs-courses-98a26d213801",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "155c5ebcd1048018a3c0d48a741b243b957a2b13790cdf9ed9ba3e686c66afba",
+  "inputs": {
+    "description": "P2A conducts a five-week (180 hour) class  certified by the NYS Department of Labor  the graduates of which may be accepted directly into building trades apprenticeships apart from general recruitment. . .The P2A Direct Entry Building Trades Pre-Apprenticeship Class reviews the NYC construction industry  the NYC Building Trades unions  Construction Hard Skills  Construction Math and Measurement  Reading Comprehension  Civil Rights and Labor History  Power and Conflict Resolution  Harassment and Discrimination  and Money Skills and Budgeting. Students also receive OSHA 30  10 hr Site Safety Training 4 hr-Scaffold Safety or4-hr Flagging certificates and tour at least 3 different building trades training facilities. Students also engage in daily physical exercise.    .",
+    "prerequisites": "High School diploma or GED/TASC NYS state I.D. and Social Security Card. .",
+    "cost_includes": "Classroom Hours 180.0   Lab Hours 0.0   Internship Hours 0.0   Practical Hours 0.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Classroom Training",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

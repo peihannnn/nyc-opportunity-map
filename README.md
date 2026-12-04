@@ -53,11 +53,12 @@ Design rules that shape every stage:
 
 ## What is not built yet
 
-- **LLM extraction with evidence quotes.** Fields from unstructured pages (HTML,
-  PDF) are not yet extracted by a model. Today's adapters parse structured
-  open-data feeds and fixtures.
-- **An evaluation harness.** No labeled set or accuracy numbers exist yet, so
-  this repo makes no accuracy claims.
+- **A measured extraction result.** LLM extraction with evidence-quote
+  validation (`lib/intelligence/extract.ts`) and an eval harness
+  (`scripts/eval/`, `evals/LABELING_GUIDE.md`) exist and are unit-tested with a
+  mock model. The 25 eval cases are sampled but not yet hand-labeled, and the
+  extractor has not been scored against the real API, so **this repo makes no
+  accuracy claims yet.**
 - **A public deployment.** `vercel.json` is present, but no live demo is
   published.
 - Curator close/retire/reverification workflow and automated accessibility gates.

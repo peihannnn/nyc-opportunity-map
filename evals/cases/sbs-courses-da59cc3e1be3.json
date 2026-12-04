@@ -1,0 +1,32 @@
+{
+  "caseId": "sbs-courses-da59cc3e1be3",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "fa9893998ae0fb342561ac9fb2e11c000a885496962d7087beadd20d06ed9c34",
+  "inputs": {
+    "description": "The Certified Nursing Assistant (CNA) Program at IP Training is approved by the New York State Education Department (BPSS) and is conducted in accordance with the official New York State curriculum. The program is structured to equip students with the knowledge and skills required to provide fundamental patient care in hospitals  nursing homes  and other healthcare settings. . .The program consists of 125 instructional hours  which include both classroom instruction and practical training. Of these  30 hours are dedicated to a supervised internship at an affiliated nursing facility. Successful completion of both components is a prerequisite for eligibility to sit for the New York State CNA licensure examination. . .The curriculum provides comprehensive training in essential CNA competencies  including but not limited to: . . .  . Assisting patients with bathing  dressing  feeding  and toileting .  .  . Recording and monitoring vital signs .  .  . Supporting mobility and ambulation .  .  . Performing range-of-motion exercises .  .  . Safely transferring patients between beds  wheelchairs  and other positions .  . . .Upon satisfactory completion of the program requirements  students are awarded a Certificate of Completion from IP Training. Graduates must subsequently pass the New York State CNA licensure examination to obtain certification and become eligible for employment as Certified Nursing Assistants. Job placement assistance is offered to graduates who successfully complete the program and obtain licensure. .",
+    "cost_includes": "Classroom Hours 95.0   Lab Hours 0.0   Internship Hours 0.0   Practical Hours 30.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Classroom Training",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

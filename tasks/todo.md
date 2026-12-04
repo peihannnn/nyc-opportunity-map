@@ -11,7 +11,8 @@
 ## Substance (agents, per tasks/AGENT_BRIEFS.md)
 
 - [x] Brief 5: LLM extraction with evidence quotes (built and unit-tested with a mock model; NOT yet run against the real API)
-- [ ] Brief 6: eval harness with real numbers
+- [x] Brief 6: eval harness built and unit-tested (25 cases sampled in evals/cases)
+- [ ] YOU: hand-label the 25 cases per evals/LABELING_GUIDE.md (~45 min), then `npm run eval:run -- --run`
 
 ## Before going public
 

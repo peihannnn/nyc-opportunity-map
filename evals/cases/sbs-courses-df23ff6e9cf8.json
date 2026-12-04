@@ -1,0 +1,32 @@
+{
+  "caseId": "sbs-courses-df23ff6e9cf8",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "07110e143877a249fee9ad968b369004ef3dfe272db0f7bfa7be52cce22ca294",
+  "inputs": {
+    "description": "CareerStep's Physical Therapy Aide program prepares you to work under the direction and supervision of a physical therapist to prepare patients for physical therapy and support administrative functions. .",
+    "cost_includes": "Classroom Hours 269.0   Lab Hours 0.0   Internship Hours 0.0   Practical Hours 0.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Web-Based",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}
