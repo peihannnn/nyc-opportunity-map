@@ -310,6 +310,51 @@ fill in labels.
 
 ---
 
+## Brief D — Deploy and publish assets (run after Brief 6)
+
+Why this order: a live demo and eval numbers are what make the repo credible.
+Do not deploy before the app shows real ingested data instead of the
+hand-written seed.
+
+**YOU first** (agents must never see these values):
+
+1. Create a hosted Supabase project and a Vercel project.
+2. Put the Supabase URL, anon key, service-role key, database URL, and any
+   cron secret into Vercel environment variables yourself.
+3. Run the committed migrations against the hosted database.
+
+```text
+Task: make the repo deployable and ready to publish. Do not commit or push.
+Never print, log, or write any secret value; use placeholders in docs.
+
+1. Read vercel.json, .env.local.example, docs/local-dev.md, middleware.ts.
+   List every environment variable the app needs, mark each public/server-only,
+   and make sure .env.local.example documents all of them with no real values.
+2. Write docs/deploy.md: hosted Supabase setup, migration step, Vercel env
+   vars, how the weekly health-check cron is authenticated, and a post-deploy
+   smoke checklist (/, /directory, /map, /admin/login redirect, /api/health-check
+   rejects unauthenticated calls).
+3. Add a production data path: a documented command that ingests the two Open
+   Data sources into the hosted database through the normal review flow.
+   The public demo must not show hand-written seed entries.
+4. Fix app/product/page.tsx: replace the hardcoded GitHub URL with a value
+   read from one constant, and tell me which URL you used. Do not guess it.
+5. Add a root-level docs/screenshots/ folder and a Playwright-free capture
+   checklist in docs/deploy.md (list the 4 pages to capture, desktop + mobile).
+   Do not generate fake screenshots.
+6. Run typecheck, lint, test, build. Report each result and what was not
+   checked (the live deploy itself is mine to verify).
+```
+
+**Review checklist:** no secret appears in the diff, `.env.local.example` is
+complete, the demo path never uses `data/seed.dev.json`, and the cron endpoint
+still rejects unauthenticated calls.
+
+**YOU afterwards:** deploy, take the screenshots and a 60-90 second GIF, then
+add the live URL and images to the README.
+
+---
+
 ## Later briefs (write them once Brief 6 works)
 
 7. Review queue in `/admin` (reuse the existing intelligence
@@ -318,6 +363,7 @@ fill in labels.
    checklist, .ics download
 9. Scheduled re-check and change detection
 10. Fill in the case study from real results, then record the demo video
+    (Brief D above, deploy and screenshots, comes right after Brief 6.)
 
 ---
 

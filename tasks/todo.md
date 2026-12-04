@@ -16,7 +16,7 @@
 ## Before going public
 
 - [ ] Full secret scan of git history (gitleaks or similar)
-- [ ] Fix hardcoded GitHub URL in `app/product/page.tsx` to the real repo
+- [x] GitHub URL in `app/product/page.tsx` verified: matches `origin` (peihannnn/nyc-opportunity-map), no change needed
 - [ ] Decide: keep `/product` page or replace with case study
 - [ ] Deploy, add live URL + 2-3 screenshots + short GIF to README
 - [ ] Finish `docs/CASE_STUDY_OUTLINE.md` with real eval numbers
