@@ -51,10 +51,14 @@ export function emptyLabels(sourceKind: SourceKind): Record<string, Label> {
 }
 
 export type CaseReadiness =
-  | { ready: true; evalCase: EvalCase }
+  | { ready: true; evalCase: EvalCase; labeledFields: string[] }
   | { ready: false; caseId: string; reason: string };
 
-/** Decides whether a case file is fully, correctly labeled. */
+/**
+ * Decides whether a case can be scored. Fields left `unlabeled` are not scored
+ * (so a labeler can cover only the fields that matter); every labeled field
+ * must be valid, and at least one field must be labeled.
+ */
 export function checkCase(raw: unknown): CaseReadiness {
   const parsed = EvalCaseSchema.safeParse(raw);
   const id =
@@ -70,12 +74,13 @@ export function checkCase(raw: unknown): CaseReadiness {
     };
   const evalCase = parsed.data;
   const expected = Object.keys(SOURCE_SPECS[evalCase.sourceKind].fields);
+  const labeledFields: string[] = [];
   for (const field of expected) {
     const label = evalCase.labels[field];
     if (!label)
       return { ready: false, caseId: id, reason: `missing label ${field}` };
-    if (label.status === "unlabeled")
-      return { ready: false, caseId: id, reason: `${field} is unlabeled` };
+    if (label.status === "unlabeled") continue;
+    labeledFields.push(field);
     if (label.status === "stated") {
       const quote = normalize(label.evidence_quote);
       const found = Object.values(evalCase.inputs).some((text) =>
@@ -89,7 +94,9 @@ export function checkCase(raw: unknown): CaseReadiness {
         };
     }
   }
-  return { ready: true, evalCase };
+  if (labeledFields.length === 0)
+    return { ready: false, caseId: id, reason: "no fields labeled yet" };
+  return { ready: true, evalCase, labeledFields };
 }
 
 // ---------------------------------------------------------------- scoring ---
@@ -134,7 +141,12 @@ export function scoreCase(
   result: ExtractionResult,
 ): FieldOutcome[] {
   const specs = SOURCE_SPECS[evalCase.sourceKind].fields;
-  return Object.entries(specs).map(([field, spec]) => {
+  // Unlabeled fields have no ground truth, so they are not scored at all.
+  const labeled = Object.entries(specs).filter(
+    ([field]) =>
+      (evalCase.labels[field]?.status ?? "unlabeled") !== "unlabeled",
+  );
+  return labeled.map(([field, spec]) => {
     const label = evalCase.labels[field] as Label;
     const predicted = result.fields[field] ?? NOT_CONFIRMED;
     const downgraded = result.issues.some((issue) =>

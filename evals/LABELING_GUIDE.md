@@ -13,9 +13,24 @@ Replace each one with exactly one of:
 { "status": "stated", "value": "...", "evidence_quote": "..." }
 ```
 
-A case is scored only when no label is `unlabeled` and every `evidence_quote`
-appears in the text. Run `npm run eval:run` (dry run) to see which cases are
-ready and what is wrong with the rest.
+A field left `unlabeled` is **not scored**; it is excluded, not counted as
+right or wrong. A case is scored when at least one field is labeled and every
+`evidence_quote` appears in the text. Run `npm run eval:run` (dry run) to see
+how many cases each field has and what is wrong with the rest.
+
+## Minimum set (start here)
+
+Label these four fields on all 15 `jobs-nyc-*` cases (60 labels, about 20-30
+minutes). They are the extracted fields that can appear on a public listing:
+
+1. `residency_required`
+2. `education_requirement`
+3. `minimum_age`
+4. `documents_or_materials`
+
+Leave every other field `unlabeled` unless you have time. Label a field on
+**every** case or on none, so each field's score covers the same postings.
+Report results with the field names and `n`, for example "residency, n=15".
 
 ## Core rules
 

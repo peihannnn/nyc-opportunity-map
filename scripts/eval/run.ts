@@ -39,18 +39,25 @@ async function main() {
   const files = readdirSync(casesDir).filter((f) => f.endsWith(".json"));
   const ready = [];
   const notReady: string[] = [];
+  const coverage: Record<string, number> = {};
   for (const file of files) {
     const check = checkCase(
       JSON.parse(readFileSync(resolve(casesDir, file), "utf8")),
     );
-    if (check.ready) ready.push(check.evalCase);
-    else notReady.push(`  ${file}: ${check.reason}`);
+    if (check.ready) {
+      ready.push(check.evalCase);
+      for (const field of check.labeledFields) {
+        const key = `${check.evalCase.sourceKind}.${field}`;
+        coverage[key] = (coverage[key] ?? 0) + 1;
+      }
+    } else notReady.push(`  ${file}: ${check.reason}`);
   }
-  console.log(`cases=${files.length} labeled and valid=${ready.length}`);
+  console.log(`cases=${files.length} scorable=${ready.length}`);
   if (notReady.length)
-    console.log(
-      `Skipped (not fully labeled or invalid):\n${notReady.slice(0, 40).join("\n")}`,
-    );
+    console.log(`Not scored:\n${notReady.slice(0, 40).join("\n")}`);
+  console.log("Labeled cases per field (unlabeled fields are not scored):");
+  for (const [key, n] of Object.entries(coverage).sort())
+    console.log(`  ${key.padEnd(44)} ${n}`);
   const modelId = process.env.EXTRACTION_MODEL || DEFAULT_EXTRACTION_MODEL;
   if (!run) {
     console.log(
@@ -58,7 +65,7 @@ async function main() {
     );
     return;
   }
-  if (ready.length === 0) throw new Error("No fully labeled cases to score.");
+  if (ready.length === 0) throw new Error("No labeled cases to score.");
 
   const { model } = createAnthropicModel(modelId);
   const runs: CaseRun[] = [];
@@ -115,6 +122,13 @@ async function main() {
   console.log(
     `Mean latency / case:        ${summary.meanLatencyMs === null ? "n/a" : `${Math.round(summary.meanLatencyMs)}ms`}`,
   );
+  console.log("\nPer field (n = labeled cases):");
+  for (const [key, t] of Object.entries(summary.perField).sort()) {
+    const n = t.stated + t.absent;
+    console.log(
+      `  ${key.padEnd(44)} n=${String(n).padStart(2)}  correct ${t.correct + t.abstained}/${n}`,
+    );
+  }
   console.log(
     `Failures logged:            ${failures.length} -> evals/results/${stamp}.failures.json`,
   );
