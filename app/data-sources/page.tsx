@@ -23,7 +23,7 @@ import {
  * so the page is prerendered as static HTML.
  *
  * Sections, per the acceptance criteria:
- *   1. What Opportunity Map is / is not (no composite score, five-borough scope)
+ *   1. What NYC Opportunity Map is / is not (no composite score, five-borough scope)
  *   2. Categories covered
  *   3. Where the data comes from (primary sources list)
  *   4. Methodology (selection + verification)
@@ -34,9 +34,9 @@ import {
  */
 
 export const metadata: Metadata = {
-  title: "Data sources & limitations — Opportunity Map",
+  title: "Data sources & limitations — NYC Opportunity Map",
   description:
-    "Where Opportunity Map's program data comes from, how it is verified, what it does and does not claim, and known gaps in coverage.",
+    "Where NYC Opportunity Map's program data comes from, how it is verified, what it does and does not claim, and known gaps in coverage.",
 };
 
 // Reads the published entries at request time so the source list is never stale.
@@ -114,7 +114,7 @@ export default async function DataSourcesPage() {
           Data sources &amp; limitations
         </h1>
         <p className="mt-2 text-gray-700">
-          This page explains where Opportunity Map&rsquo;s information comes
+          This page explains where NYC Opportunity Map&rsquo;s information comes
           from, how we verify it, and what it does and does not claim. Read it
           to decide how much to rely on what you find here.
         </p>
@@ -122,12 +122,12 @@ export default async function DataSourcesPage() {
 
       <Section id="what-this-is" title="What this is — and what it is not">
         <p>
-          Opportunity Map lists entry-level and student jobs with New York City
-          government agencies, taken from the city&rsquo;s official Jobs NYC
-          open data, for young adults starting their careers. Every listing is
-          reviewed by a person before it is published. It is a starting point,
-          not a complete or official registry: always confirm details with the
-          official posting before applying.
+          NYC Opportunity Map lists entry-level and student jobs with New York
+          City government agencies, taken from the city&rsquo;s official Jobs
+          NYC open data, for young adults starting their careers. Every listing
+          is reviewed by a person before it is published. It is a starting
+          point, not a complete or official registry: always confirm details
+          with the official posting before applying.
         </p>
         <p>
           It does <strong>not</strong> calculate or claim any &ldquo;opportunity

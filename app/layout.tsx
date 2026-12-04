@@ -17,7 +17,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Opportunity Map",
+  title: "NYC Opportunity Map",
   description:
     "Verified entry-level and student jobs with NYC government agencies, from the city's official open data and reviewed before publishing.",
 };

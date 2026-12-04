@@ -7,7 +7,7 @@ import { getPublicPulseEvents } from "@/lib/intelligence/queries";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Opportunity Map — Verified entry-level NYC government jobs",
+  title: "NYC Opportunity Map — Verified entry-level NYC government jobs",
   description:
     "Entry-level and student jobs with NYC government agencies, from the city's official open data, each reviewed before it is published.",
 };

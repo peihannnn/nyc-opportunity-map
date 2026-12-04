@@ -27,12 +27,16 @@ values into chat, issues, or committed files.
 | `NEXT_PUBLIC_SUPABASE_URL`              | public      | Supabase project URL                                      |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`  | public      | Safe for the browser; RLS still applies                   |
 | `SUPABASE_SECRET_KEY`                   | server-only | Bypasses RLS. Never `NEXT_PUBLIC_`                        |
-| `DATABASE_URL`                          | server-only | Hosted Postgres connection string                         |
+| `DATABASE_URL`                          | server-only | Supabase **transaction pooler** string (port 6543)        |
 | `CRON_SECRET`                           | server-only | Long random string; protects `/api/health-check`          |
 | `NEXT_PUBLIC_APP_URL`                   | public      | The deployed URL, used in the health-check User-Agent     |
 | `ANTHROPIC_API_KEY`, `EXTRACTION_MODEL` | server-only | Only needed where you run extraction, not for the web app |
 
 ## Steps
+
+> The Supabase CLI login (`npx supabase login`) needs an interactive terminal;
+> run it in Terminal, not through an agent. The database clients disable
+> prepared statements so they work behind the transaction pooler.
 
 1. **Create a hosted Supabase project.** Note its URL, publishable key, secret
    key, and database connection string from the dashboard.

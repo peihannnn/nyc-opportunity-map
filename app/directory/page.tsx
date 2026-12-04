@@ -29,7 +29,7 @@ import { getEntries, getLastUpdated } from "@/lib/entries/server-queries";
  */
 
 export const metadata: Metadata = {
-  title: "Directory — Opportunity Map",
+  title: "Directory — NYC Opportunity Map",
   description:
     "Search entry-level and student jobs with NYC government agencies, each linked to its official posting.",
 };

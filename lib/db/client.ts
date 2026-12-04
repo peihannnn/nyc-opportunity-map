@@ -98,7 +98,10 @@ export function createDbClient(): {
     );
   }
 
-  const client = postgres(connectionString, { max: 1 });
+  // prepare: false keeps this working behind a transaction-mode connection
+  // pooler (for example Supabase's, which serverless hosts must use); it has no
+  // effect on correctness against a direct connection.
+  const client = postgres(connectionString, { max: 1, prepare: false });
   const db = drizzle(client, { schema });
   return { db, client };
 }

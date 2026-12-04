@@ -1,4 +1,4 @@
-# Opportunity Map
+# NYC Opportunity Map
 
 [![CI](https://github.com/peihannnn/nyc-opportunity-map/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/peihannnn/nyc-opportunity-map/actions/workflows/ci.yml)
 
@@ -6,7 +6,7 @@
 York City government agencies, built from the city's official open data, for
 young adults starting their careers.**
 
-Opportunity Map explores one question: _how do you turn messy official sources
+NYC Opportunity Map explores one question: _how do you turn messy official sources
 into listings a young person can trust, without publishing a fact nobody
 checked?_
 
