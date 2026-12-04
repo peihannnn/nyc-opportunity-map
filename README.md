@@ -55,10 +55,13 @@ Design rules that shape every stage:
   public directory through a deterministic mapper (`lib/intelligence/map-to-entry.ts`)
   that fills a field only from source text, uses `Not confirmed` otherwise, and
   refuses a candidate whose required fields (for example the borough) cannot be
-  supported. Run `npm run map:report` to see how many candidates are publishable
-  and why the rest are not: on the data ingested 2026-12-04, 48 of 188 job
-  candidates were publishable, 138 had no borough stated in the location text,
-  and 3 had expired.
+  supported. When a posting's location names no borough, the curator chooses
+  it on the review page and the listing records that a curator made that
+  choice. When a posting expires or leaves the source, the curator closes it and
+  the listing leaves the public directory. Run `npm run map:report` for current
+  numbers: on the data ingested 2026-12-04, 48 of 188 job candidates were
+  publishable as-is, 137 more once a curator picks the borough, and 3 had
+  expired.
 - Public directory with URL-backed filters, listing detail pages, an accessible
   map, and an Opportunity Pulse feed of approved changes.
 - Weekly source-health worker: five concurrent, timeout-bounded probes. Only two
@@ -74,11 +77,6 @@ Design rules that shape every stage:
   (costs of $500 to $15,000 in the ingested data), and the product lists only
   free training, so those candidates are deliberately not publishable. A real
   free-training source, or a Low-Cost category, is a decision still to be made.
-- **Curator override for missing fields.** A job whose location text names no
-  borough cannot be published, and curators cannot yet supply the borough
-  themselves.
-- **Closing listings.** A posting that disappears from the source creates a
-  `closed` candidate, but approving it does not yet hide the public entry.
 - **A measured extraction result.** LLM extraction with evidence-quote
   validation (`lib/intelligence/extract.ts`) and an eval harness
   (`scripts/eval/`, `evals/LABELING_GUIDE.md`) exist and are unit-tested with a

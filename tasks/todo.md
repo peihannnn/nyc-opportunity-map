@@ -18,8 +18,8 @@
 
 - [x] Map schema-v2 Jobs NYC candidates onto public entries (`lib/intelligence/map-to-entry.ts`), reuse `validateCandidate`, publish through the existing curator approval path. 48 of 188 real candidates publishable.
 - [ ] DECISION: SBS training is mostly paid; pick a free-training source or add a Low-Cost category
-- [ ] DECISION: let curators set a missing borough at review (would raise publishable share)
-- [ ] Closed candidates should hide the public entry
+- [x] Curators choose a missing borough at review (recorded as curator evidence); 137 more postings publishable
+- [x] Closing a posting marks its public entry Closed (no public event; recorded on the candidate)
 
 ## Before going public
 

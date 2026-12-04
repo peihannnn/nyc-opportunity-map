@@ -34,6 +34,7 @@ async function main() {
 
     const seen = new Set<string>();
     let publishable = 0;
+    let curatorBorough = 0;
     let total = 0;
     const reasons = new Map<string, number>();
     for (const { data, capturedAt } of rows) {
@@ -43,13 +44,16 @@ async function main() {
       total++;
       const mapped = mapSourceCandidate(data, { verifiedAt: capturedAt });
       if (mapped.ok) publishable++;
-      else
+      else if (mapped.needsBorough) curatorBorough++;
+      if (!mapped.ok)
         for (const reason of mapped.reasons) {
           const label = reason.replace(/\(.*\)/, "(…)");
           reasons.set(label, (reasons.get(label) ?? 0) + 1);
         }
     }
-    console.log(`distinct candidates=${total} publishable=${publishable}`);
+    console.log(
+      `distinct candidates=${total} publishable=${publishable} publishable once a curator picks the borough=${curatorBorough}`,
+    );
     for (const [reason, count] of [...reasons].sort((a, b) => b[1] - a[1]))
       console.log(`  ${String(count).padStart(4)}  ${reason}`);
   } finally {

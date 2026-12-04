@@ -11,7 +11,7 @@ import * as schema from "@/lib/db/schema";
 import { parseDycdSyepSnapshot } from "./adapters/dycd-syep";
 import { captureAndStoreSource } from "./capture";
 import { captureSourceCandidate } from "./pipeline";
-import { publishCandidate, rejectCandidate } from "./publication";
+import { closeListing, publishCandidate, rejectCandidate } from "./publication";
 
 loadEnvLocal();
 const configuredUrl = process.env.DATABASE_URL;
@@ -460,7 +460,7 @@ describe("atomic candidate publication", () => {
 
     async function insertV2(
       fields: Record<string, unknown>,
-      classification: "new" | "updated",
+      classification: "new" | "updated" | "closed",
       fieldDiff: Record<string, unknown> = {},
       extracted?: unknown,
     ): Promise<string> {
@@ -547,6 +547,79 @@ describe("atomic candidate publication", () => {
       expect(event[0]?.event_type).toBe("deadline_changed");
     });
 
+    it("publishes with a curator-chosen borough and records the choice", async () => {
+      const id = await insertV2(
+        jobFields({ job_id: "900010", work_location: "255 Greenwich Street" }),
+        "new",
+      );
+      expect(await publishCandidate(sql, id, randomUUID())).toEqual({
+        ok: false,
+        reason: "not_publishable",
+      });
+      const result = await publishCandidate(sql, id, randomUUID(), {
+        boroughOverride: "Manhattan",
+      });
+      expect(result).toMatchObject({ ok: true });
+      const rows = await sql<{ borough: string; overrides: unknown }[]>`
+        SELECT e.borough,
+               c.normalized_data->'publication'->'curatorOverrides' AS overrides
+        FROM opportunity_candidates c
+        JOIN opportunity_events ev ON ev.candidate_id = c.id
+        JOIN entries e ON e.id = ev.entry_id
+        WHERE c.id = ${id}
+      `;
+      expect(rows[0]).toEqual({
+        borough: "Manhattan",
+        overrides: { borough: "Manhattan" },
+      });
+    });
+
+    it("closing a published posting removes it from public listings", async () => {
+      const published = await insertV2(jobFields({ job_id: "900011" }), "new");
+      const first = await publishCandidate(sql, published, randomUUID());
+      expect(first.ok).toBe(true);
+      const closed = await insertV2(jobFields({ job_id: "900011" }), "closed");
+      expect(await publishCandidate(sql, closed, randomUUID())).toEqual({
+        ok: false,
+        reason: "not_publishable",
+      });
+      const result = await closeListing(sql, closed, randomUUID());
+      expect(result).toEqual({
+        ok: true,
+        closedEntryId: first.ok ? first.entryId : null,
+      });
+      const entry = await sql<{ status: string }[]>`
+        SELECT application_status AS status FROM entries
+        WHERE id = ${first.ok ? first.entryId : null}
+      `;
+      expect(entry[0]?.status).toBe("Closed");
+      const review = await sql<{ status: string }[]>`
+        SELECT review_status AS status FROM opportunity_candidates WHERE id = ${closed}
+      `;
+      expect(review[0]?.status).toBe("approved");
+      // A second close is refused: the candidate is no longer pending.
+      expect(await closeListing(sql, closed, randomUUID())).toEqual({
+        ok: false,
+        reason: "not_closable",
+      });
+    });
+
+    it("closing a never-published posting just clears it from the queue", async () => {
+      const closed = await insertV2(jobFields({ job_id: "900012" }), "closed");
+      expect(await closeListing(sql, closed, randomUUID())).toEqual({
+        ok: true,
+        closedEntryId: null,
+      });
+    });
+
+    it("refuses to close a candidate that is not a closure", async () => {
+      const open = await insertV2(jobFields({ job_id: "900013" }), "new");
+      expect(await closeListing(sql, open, randomUUID())).toEqual({
+        ok: false,
+        reason: "not_closable",
+      });
+    });
+
     it("refuses a candidate that cannot be mapped honestly", async () => {
       const id = await insertV2(
         jobFields({
@@ -569,7 +642,7 @@ describe("atomic candidate publication", () => {
 
 async function insertCandidate(
   fixture: ReturnType<typeof parseFixture>,
-  classification: "new" | "updated",
+  classification: "new" | "updated" | "closed",
   matchedEntryId: string | null = null,
   baseEntryUpdatedAt: string | null = null,
   fieldDiff: Record<string, unknown> = {},

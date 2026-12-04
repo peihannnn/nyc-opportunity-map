@@ -3,7 +3,11 @@ import type { Sql, TransactionSql } from "postgres";
 
 import { validateCandidate, type NormalizedCandidateV1 } from "./contracts";
 import { eventTypeForDiff, type FieldChange } from "./diff";
-import { eventTypeForSourceDiff, mapSourceCandidate } from "./map-to-entry";
+import {
+  eventTypeForSourceDiff,
+  mapSourceCandidate,
+  publishedSourceUrlFor,
+} from "./map-to-entry";
 
 export type PublicationSql = ReturnType<typeof postgres>;
 type PublicationExecutor = Sql | TransactionSql;
@@ -28,10 +32,16 @@ interface LockedCandidate {
   sourceName: string;
 }
 
+export interface PublishOptions {
+  /** Curator-chosen borough, used only when the source names none. */
+  boroughOverride?: string;
+}
+
 export async function publishCandidate(
   sql: PublicationSql,
   candidateId: string,
   reviewerId: string,
+  options: PublishOptions = {},
 ): Promise<PublicationResult> {
   return sql.begin(async (tx) => {
     const candidates = await tx<LockedCandidate[]>`
@@ -68,6 +78,7 @@ export async function publishCandidate(
     if (isSourceCandidate) {
       const mapped = mapSourceCandidate(candidate.normalizedData, {
         verifiedAt: candidate.capturedAt,
+        boroughOverride: options.boroughOverride,
       });
       if (!mapped.ok) return { ok: false, reason: "not_publishable" } as const;
       candidateInput = mapped.input;
@@ -158,13 +169,91 @@ export async function publishCandidate(
     `;
     const eventId = events[0]?.id;
     if (!eventId) throw new Error("Publication event returned no id.");
+    // For source candidates, keep an audit record of exactly what was
+    // published and the evidence for each field, including curator choices.
+    const publication = isSourceCandidate
+      ? {
+          publication: {
+            entryId,
+            entry: validated.candidate.entry,
+            evidence: evidenceInput,
+            curatorOverrides: options.boroughOverride
+              ? { borough: options.boroughOverride }
+              : {},
+          },
+        }
+      : {};
     await tx`
       UPDATE opportunity_candidates
       SET review_status = 'approved', reviewer_id = ${reviewerId},
-          reviewed_at = now(), updated_at = now()
+          reviewed_at = now(), updated_at = now(),
+          normalized_data = normalized_data || ${JSON.stringify(publication)}::jsonb
       WHERE id = ${candidate.id}
     `;
     return { ok: true, entryId, eventId, idempotent: false } as const;
+  });
+}
+
+export type CloseResult =
+  | { ok: true; closedEntryId: string | null }
+  | { ok: false; reason: "not_found" | "not_closable" };
+
+/**
+ * Curator confirms that a Jobs NYC posting closed (expired or no longer in the
+ * source). Marks the matching public entry Closed, which removes it from the
+ * directory and Pulse; re-publishing later reopens it. If the posting was never
+ * published there is nothing to hide, and the candidate is simply approved.
+ * No public event is written: closures are recorded on the candidate.
+ */
+export async function closeListing(
+  sql: PublicationSql,
+  candidateId: string,
+  reviewerId: string,
+): Promise<CloseResult> {
+  return sql.begin(async (tx) => {
+    const rows = await tx<
+      {
+        reviewStatus: string;
+        classification: string;
+        normalizedData: unknown;
+      }[]
+    >`
+      SELECT review_status AS "reviewStatus", classification,
+             normalized_data AS "normalizedData"
+      FROM opportunity_candidates WHERE id = ${candidateId}
+      FOR UPDATE
+    `;
+    const candidate = rows[0];
+    if (!candidate) return { ok: false, reason: "not_found" } as const;
+    const url = publishedSourceUrlFor(candidate.normalizedData);
+    if (
+      candidate.reviewStatus !== "pending" ||
+      candidate.classification !== "closed" ||
+      !url
+    )
+      return { ok: false, reason: "not_closable" } as const;
+
+    const entries = await tx<{ id: string }[]>`
+      SELECT id FROM entries WHERE source_url = ${url}
+      ORDER BY created_at ASC LIMIT 1
+      FOR UPDATE
+    `;
+    const entryId = entries[0]?.id ?? null;
+    if (entryId)
+      await tx`
+        UPDATE entries SET application_status = 'Closed', updated_at = now()
+        WHERE id = ${entryId}
+      `;
+    await tx`
+      UPDATE opportunity_candidates
+      SET review_status = 'approved', reviewer_id = ${reviewerId},
+          reviewed_at = now(), updated_at = now(),
+          normalized_data = normalized_data || ${JSON.stringify({
+            publication: { closedEntryId: entryId },
+          })}::jsonb
+      WHERE id = ${candidateId}
+    `;
+    return { ok: true, closedEntryId: entryId } as const;
   });
 }
 
