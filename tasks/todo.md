@@ -10,7 +10,7 @@
 
 ## Substance (agents, per tasks/AGENT_BRIEFS.md)
 
-- [ ] Brief 5: LLM extraction with evidence quotes
+- [x] Brief 5: LLM extraction with evidence quotes (built and unit-tested with a mock model; NOT yet run against the real API)
 - [ ] Brief 6: eval harness with real numbers
 
 ## Before going public

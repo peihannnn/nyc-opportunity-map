@@ -10,6 +10,8 @@
     "test:db": "vitest run lib/db/rls.integration.test.ts scripts/seed.test.ts lib/entries/queries.property.test.ts",
     "test:watch": "vitest",
     "db:seed": "tsx scripts/seed.ts",
+    "ingest:open-data": "tsx scripts/ingest-open-data.ts",
+    "extract:open-data": "tsx scripts/extract-open-data.ts",
     "db:seed:dev": "tsx scripts/seed.ts --file=data/seed.dev.json --replace",
     "db:migration:smoke": "tsx scripts/migration-smoke.ts",
     "lint": "eslint .",
@@ -18,6 +20,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "drizzle-orm": "^0.45.4",
@@ -28,7 +31,8 @@
     "react": "19.1.0",
     "react-dom": "19.1.0",
     "react-leaflet": "^5.0.0",
-    "server-only": "^0.0.1"
+    "server-only": "^0.0.1",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
