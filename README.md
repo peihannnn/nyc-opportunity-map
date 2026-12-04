@@ -64,6 +64,11 @@ Design rules that shape every stage:
   numbers: on the data ingested 2026-12-04, 48 of 188 job candidates were
   publishable as-is, 137 more once a curator picks the borough, and 3 had
   expired.
+- Structured official fields are preferred over the LLM. NYC residency comes
+  from the dataset's own `residency_requirement` field, shown word for word and
+  summarized as Yes/No by a published rule only when the wording is clear (139
+  yes, 51 no, 3 left unsummarized across 193 postings). The LLM is used only for
+  facts that exist only in free text (education, minimum age, documents).
 - Public directory with URL-backed filters, listing detail pages, an accessible
   map, and an Opportunity Pulse feed of approved changes.
 - Weekly source-health worker: five concurrent, timeout-bounded probes. Only two
@@ -81,8 +86,9 @@ Design rules that shape every stage:
   free-training source, or a Low-Cost category, is a decision still to be made.
 - **A measured extraction result.** LLM extraction with evidence-quote
   validation (`lib/intelligence/extract.ts`) and an eval harness
-  (`scripts/eval/`, `evals/LABELING_GUIDE.md`) exist and are unit-tested with a
-  mock model. The 25 eval cases are sampled but not yet hand-labeled, and the
+  (`scripts/eval/`, `evals/LABELING_GUIDE.md`, and a local labeling page via
+  `npm run eval:label`) exist and are unit-tested with a mock model. The 15
+  Jobs NYC eval cases are sampled but not yet hand-labeled, and the
   extractor has not been scored against the real API, so **this repo makes no
   accuracy claims yet.**
 - **A public deployment.** `vercel.json` is present, but no live demo is
