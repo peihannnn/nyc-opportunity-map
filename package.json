@@ -13,6 +13,7 @@
     "ingest:open-data": "tsx scripts/ingest-open-data.ts",
     "eval:sample": "tsx scripts/eval/sample.ts",
     "eval:run": "tsx scripts/eval/run.ts",
+    "map:report": "tsx scripts/map-report.ts",
     "extract:open-data": "tsx scripts/extract-open-data.ts",
     "db:seed:dev": "tsx scripts/seed.ts --file=data/seed.dev.json --replace",
     "db:migration:smoke": "tsx scripts/migration-smoke.ts",

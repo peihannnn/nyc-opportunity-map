@@ -14,9 +14,12 @@
 - [x] Brief 6: eval harness built and unit-tested (25 cases sampled in evals/cases)
 - [ ] YOU: hand-label the 25 cases per evals/LABELING_GUIDE.md (~45 min), then `npm run eval:run -- --run`
 
-## Blocking gap (needs a design decision)
+## Publish path (done 2026-12-04)
 
-- [ ] Map schema-v2 open-data candidates onto public entries so approval can publish them. Today `publishCandidate` rejects v2 and the review UI disables Approve, so the public site cannot show ingested listings.
+- [x] Map schema-v2 Jobs NYC candidates onto public entries (`lib/intelligence/map-to-entry.ts`), reuse `validateCandidate`, publish through the existing curator approval path. 48 of 188 real candidates publishable.
+- [ ] DECISION: SBS training is mostly paid; pick a free-training source or add a Low-Cost category
+- [ ] DECISION: let curators set a missing borough at review (would raise publishable share)
+- [ ] Closed candidates should hide the public entry
 
 ## Before going public
 

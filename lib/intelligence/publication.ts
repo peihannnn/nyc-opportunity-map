@@ -3,6 +3,7 @@ import type { Sql, TransactionSql } from "postgres";
 
 import { validateCandidate, type NormalizedCandidateV1 } from "./contracts";
 import { eventTypeForDiff, type FieldChange } from "./diff";
+import { eventTypeForSourceDiff, mapSourceCandidate } from "./map-to-entry";
 
 export type PublicationSql = ReturnType<typeof postgres>;
 type PublicationExecutor = Sql | TransactionSql;
@@ -54,13 +55,23 @@ export async function publishCandidate(
     const candidate = candidates[0];
     if (!candidate) return { ok: false, reason: "not_found" } as const;
 
-    if (
+    // Schema-v2 candidates hold raw source facts. They are published only if
+    // they map cleanly onto the public Entry contract (see map-to-entry.ts);
+    // the mapped result then goes through the same validation as v1.
+    const isSourceCandidate =
       candidate.normalizedData !== null &&
       typeof candidate.normalizedData === "object" &&
       "schemaVersion" in candidate.normalizedData &&
-      candidate.normalizedData.schemaVersion === 2
-    ) {
-      return { ok: false, reason: "not_publishable" } as const;
+      candidate.normalizedData.schemaVersion === 2;
+    let candidateInput: unknown = candidate.normalizedData;
+    let evidenceInput: unknown = candidate.evidence;
+    if (isSourceCandidate) {
+      const mapped = mapSourceCandidate(candidate.normalizedData, {
+        verifiedAt: candidate.capturedAt,
+      });
+      if (!mapped.ok) return { ok: false, reason: "not_publishable" } as const;
+      candidateInput = mapped.input;
+      evidenceInput = mapped.evidence;
     }
 
     if (candidate.reviewStatus === "approved") {
@@ -83,20 +94,35 @@ export async function publishCandidate(
       return { ok: false, reason: "not_publishable" } as const;
     }
 
-    const validated = validateCandidate(
-      candidate.normalizedData,
-      candidate.evidence,
-    );
+    const validated = validateCandidate(candidateInput, evidenceInput);
     if (!validated.valid) return { ok: false, reason: "invalid" } as const;
 
-    const eventType = eventTypeForDiff(
-      candidate.classification as "new" | "updated",
-      candidate.fieldDiff,
-    );
+    const eventType = isSourceCandidate
+      ? eventTypeForSourceDiff(candidate.classification, candidate.fieldDiff)
+      : eventTypeForDiff(
+          candidate.classification as "new" | "updated",
+          candidate.fieldDiff,
+        );
     if (!eventType) return { ok: false, reason: "not_publishable" } as const;
 
     let entryId = candidate.matchedEntryId;
-    if (entryId) {
+    if (isSourceCandidate) {
+      // Source candidates carry no matched entry: identify the public entry by
+      // its per-record source URL, and lock it before updating.
+      const existing = await tx<{ id: string }[]>`
+        SELECT id FROM entries
+        WHERE source_url = ${validated.candidate.entry.source_url}
+        ORDER BY created_at ASC
+        LIMIT 1
+        FOR UPDATE
+      `;
+      if (existing[0]) {
+        await updateEntry(tx, existing[0].id, validated.candidate);
+        entryId = existing[0].id;
+      } else {
+        entryId = await insertEntry(tx, validated.candidate);
+      }
+    } else if (entryId) {
       const current = await tx<{ updatedAt: Date | string }[]>`
         SELECT updated_at AS "updatedAt" FROM entries
         WHERE id = ${entryId}

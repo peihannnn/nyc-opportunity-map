@@ -5,17 +5,17 @@
 
 ## Before you deploy: decide what the public site will show
 
-The public directory reads the `entries` table. Today, ingested open-data
-candidates (schema v2) cannot be published into `entries`: the review page shows
-their source facts but approval is disabled, and `publishCandidate` rejects
-them. A deploy therefore shows only whatever is in `entries`:
+The public directory reads the `entries` table, which is filled only by a
+curator approving a candidate (or by the development seed).
 
+- **Real listings:** after `npm run ingest:open-data`, run `npm run map:report`
+  to see which Jobs NYC candidates are publishable, then sign in as a curator at
+  `/admin/intelligence` and approve a selection. Approval is deliberately manual:
+  automation proposes, a person publishes. Training (SBS) candidates cannot be
+  published; see the README.
 - **Hand-written seed (`data/seed.dev.json`)**: fine for a staging check, but
-  these are not real listings. Do not present them as such.
-- **Real listings**: require the missing mapping from a v2 candidate to an
-  entry (see `README.md`, "What is not built yet").
-
-Be explicit about this wherever you link the live site.
+  these are not real listings. Do not present them as such, and do not leave
+  them mixed with real listings on a public demo.
 
 ## Environment variables
 

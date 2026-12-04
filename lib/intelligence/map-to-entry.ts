@@ -1,0 +1,305 @@
+import type { SeedRecord } from "@/lib/seed/types";
+
+import type { FieldEvidence } from "./contracts";
+import { JOBS_NYC_ID } from "./adapters/jobs-nyc";
+
+/**
+ * Maps a schema-v2 source candidate (facts captured from an official open-data
+ * row) onto the public Entry contract, so the normal curator approval path can
+ * publish it.
+ *
+ * Rules that keep this honest:
+ * - Pure and deterministic. No network, no model.
+ * - A field is filled only from the source row (or from a validated extraction
+ *   that carries its own evidence quote). Otherwise it is "Not confirmed".
+ * - If a REQUIRED public field cannot be supported (for example the borough),
+ *   the candidate is not mappable and the reasons are returned for the curator.
+ * - Every populated claim gets evidence; `validateCandidate` then enforces it.
+ *
+ * Only Jobs NYC postings are mapped. SBS training listings are not: they are
+ * mostly paid courses and the product lists only FREE training, so there is
+ * nothing honest to publish for them yet.
+ */
+
+export type MappedInput = {
+  schemaVersion: 1;
+  opportunityType: "paid_work";
+  entry: SeedRecord;
+};
+
+export type MapResult =
+  | { ok: true; input: MappedInput; evidence: Record<string, FieldEvidence> }
+  | { ok: false; reasons: string[] };
+
+export interface MapOptions {
+  /** When the source snapshot was captured. Becomes last_verified_at. */
+  verifiedAt: Date | string;
+  /** YYYY-MM-DD; defaults to today (UTC). Postings past this date are rejected. */
+  today?: string;
+}
+
+const MAX_DESCRIPTION_CHARS = 500;
+const SOURCE_ORG = "NYC Open Data: Jobs NYC Postings";
+
+const BOROUGH_PATTERNS: [SeedRecord["borough"], RegExp][] = [
+  ["Manhattan", /\bmanhattan\b/i],
+  ["Brooklyn", /\b(brooklyn|bklyn)\b/i],
+  ["Queens", /\b(queens|qns)\b/i],
+  ["Bronx", /\bbronx\b/i],
+  ["Staten Island", /(?<![a-z])(staten\s+island|s\.i\.|si)(?![a-z])/i],
+];
+
+/** One borough named in free text, or null if none or several (ambiguous). */
+export function boroughFromLocation(
+  text: string,
+): SeedRecord["borough"] | null {
+  const hits = BOROUGH_PATTERNS.filter(([, re]) => re.test(text)).map(
+    ([name]) => name,
+  );
+  return hits.length === 1 ? (hits[0] as SeedRecord["borough"]) : null;
+}
+
+export function jobsNycSourceUrl(jobId: string): string {
+  return `https://data.cityofnewyork.us/resource/${JOBS_NYC_ID}.json?job_id=${encodeURIComponent(jobId)}`;
+}
+
+function str(value: unknown): string | null {
+  return typeof value === "string" && value.trim() && value !== "null"
+    ? value.trim()
+    : null;
+}
+
+function summarize(text: string): string {
+  const clean = text.replace(/\s+/g, " ").trim();
+  if (clean.length <= MAX_DESCRIPTION_CHARS) return clean;
+  const cut = clean.slice(0, MAX_DESCRIPTION_CHARS);
+  return `${cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : cut.length)}…`;
+}
+
+const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+
+function compensation(pay: unknown): { text: string; excerpt: string } | null {
+  if (typeof pay !== "object" || pay === null) return null;
+  const { from, to, frequency } = pay as Record<string, unknown>;
+  if (typeof from !== "number" || typeof to !== "number") return null;
+  const per =
+    ({ annual: "per year", hourly: "per hour", daily: "per day" } as const)[
+      String(frequency ?? "").toLowerCase() as "annual"
+    ] ?? (str(frequency) ? `(${str(frequency)})` : "");
+  const range = from === to ? usd(from) : `${usd(from)}–${usd(to)}`;
+  return {
+    text: `${range} ${per}`.trim(),
+    excerpt: `salary_range_from ${from}; salary_range_to ${to}; salary_frequency ${String(frequency ?? "")}`,
+  };
+}
+
+interface StoredExtraction {
+  fields?: Record<string, unknown>;
+}
+
+function extractedLines(extracted: StoredExtraction | undefined): {
+  lines: string[];
+  quotes: string[];
+} {
+  const lines: string[] = [];
+  const quotes: string[] = [];
+  const get = (name: string) => {
+    const f = extracted?.fields?.[name];
+    if (
+      typeof f !== "object" ||
+      f === null ||
+      typeof (f as { evidence_quote?: unknown }).evidence_quote !== "string"
+    )
+      return null;
+    return f as { value: unknown; evidence_quote: string };
+  };
+  const education = get("education_requirement");
+  if (education) {
+    lines.push(`Education: ${String(education.value)}`);
+    quotes.push(education.evidence_quote);
+  }
+  const age = get("minimum_age");
+  if (age) {
+    lines.push(`Minimum age: ${String(age.value)}`);
+    quotes.push(age.evidence_quote);
+  }
+  const residency = get("residency_required");
+  if (residency) {
+    lines.push(
+      `NYC residency required: ${residency.value === "yes" ? "Yes" : "No"}`,
+    );
+    quotes.push(residency.evidence_quote);
+  }
+  const documents = get("documents_or_materials");
+  if (documents) {
+    lines.push(`Documents: ${String(documents.value)}`);
+    quotes.push(documents.evidence_quote);
+  }
+  return { lines, quotes };
+}
+
+export function mapSourceCandidate(
+  data: unknown,
+  options: MapOptions,
+): MapResult {
+  if (typeof data !== "object" || data === null)
+    return { ok: false, reasons: ["candidate data is missing"] };
+  const candidate = data as {
+    schemaVersion?: unknown;
+    sourceKind?: unknown;
+    sourceKey?: unknown;
+    fields?: Record<string, unknown>;
+    extracted?: StoredExtraction;
+  };
+  if (candidate.schemaVersion !== 2 || !candidate.fields)
+    return { ok: false, reasons: ["not a schema-v2 source candidate"] };
+  if (candidate.sourceKind === "sbs-courses")
+    return {
+      ok: false,
+      reasons: [
+        "SBS training listings are mostly paid courses; only free training can be listed, and no mapping for it exists yet.",
+      ],
+    };
+  if (candidate.sourceKind !== "jobs-nyc")
+    return { ok: false, reasons: ["unsupported source kind"] };
+
+  const f = candidate.fields;
+  const reasons: string[] = [];
+  const jobId = str(f.job_id);
+  const title = str(f.business_title);
+  const agency = str(f.agency);
+  const description = str(f.job_description);
+  const location = str(f.work_location);
+  if (!jobId) reasons.push("job_id is missing");
+  if (!title) reasons.push("business_title is missing");
+  if (!agency) reasons.push("agency is missing");
+  if (!description) reasons.push("job_description is missing");
+
+  const borough = location ? boroughFromLocation(location) : null;
+  if (!borough)
+    reasons.push(
+      `borough cannot be determined from work_location (${location ?? "missing"})`,
+    );
+
+  const pay = compensation(f.pay);
+  if (!pay) reasons.push("no pay range, so a paid role cannot be confirmed");
+
+  const level = str(f.career_level);
+  if (level !== "Student" && level !== "Entry-Level")
+    reasons.push("career_level is not Student or Entry-Level");
+
+  const today = options.today ?? new Date().toISOString().slice(0, 10);
+  const until = str(f.post_until);
+  const hasDeadline = !!until && /^\d{4}-\d{2}-\d{2}$/.test(until);
+  if (hasDeadline && until < today)
+    reasons.push(`the posting deadline (${until}) has passed`);
+
+  if (reasons.length > 0 || !jobId || !title || !agency || !description)
+    return { ok: false, reasons };
+
+  const verifiedAt = new Date(options.verifiedAt).toISOString();
+  const url = jobsNycSourceUrl(jobId);
+  const hours = str(f.hours_shift);
+  const typeCode = str(f.employment_type);
+  const schedule =
+    hours ??
+    (typeCode === "F" ? "Full-time" : typeCode === "P" ? "Part-time" : null);
+
+  const extracted = extractedLines(candidate.extracted);
+  const apply = str(f.to_apply);
+  const notes = [
+    ...extracted.lines,
+    ...(apply ? [`How to apply (as posted): ${apply}`] : []),
+  ];
+
+  const entry: SeedRecord = {
+    program_name: title,
+    organization_name: agency,
+    description: summarize(description),
+    category: "Career-Readiness Programs",
+    stage_eligibility:
+      level === "Student"
+        ? ["College Student"]
+        : ["Recent Graduate / Early Career"],
+    cost_classification: "Paid",
+    borough: borough as SeedRecord["borough"],
+    neighborhood: null,
+    tags: null,
+    latitude: null,
+    longitude: null,
+    eligibility_notes: notes.length ? notes.join("\n") : null,
+    application_status: hasDeadline ? "Open" : "Not confirmed",
+    deadline_type: hasDeadline ? "Fixed date" : "Not confirmed",
+    application_deadline: hasDeadline ? until : null,
+    direct_next_step_url: null,
+    schedule_summary: schedule ?? "Not confirmed",
+    delivery_format: "Not confirmed",
+    compensation_summary: (pay as NonNullable<typeof pay>).text,
+    website_url: `https://data.cityofnewyork.us/d/${JOBS_NYC_ID}`,
+    source_org_name: SOURCE_ORG,
+    source_url: url,
+    last_verified_at: verifiedAt,
+  };
+
+  const row = (locator: string, excerpt: string): FieldEvidence => ({
+    locator,
+    excerpt,
+  });
+  const basis = `posting_type External; career_level ${level}`;
+  const evidence: Record<string, FieldEvidence> = {
+    program_name: row("business_title", title),
+    organization_name: row("agency", agency),
+    description: row("job_description", description.slice(0, 300)),
+    category: row(`dataset:${JOBS_NYC_ID}`, basis),
+    stage_eligibility: row("career_level", String(level)),
+    cost_classification: row(
+      "salary_range_from, salary_range_to, salary_frequency",
+      (pay as NonNullable<typeof pay>).excerpt,
+    ),
+    borough: row("work_location", location as string),
+    compensation_summary: row(
+      "salary_range_from, salary_range_to, salary_frequency",
+      (pay as NonNullable<typeof pay>).excerpt,
+    ),
+    website_url: row(`dataset:${JOBS_NYC_ID}`, entry.website_url),
+    source_org_name: row(`dataset:${JOBS_NYC_ID}`, SOURCE_ORG),
+    source_url: row("job_id", url),
+    last_verified_at: row("snapshot.capturedAt", verifiedAt),
+  };
+  if (hasDeadline) {
+    const deadline = row("post_until", String(until));
+    evidence.application_status = row("post_until", `open until ${until}`);
+    evidence.deadline_type = deadline;
+    evidence.application_deadline = deadline;
+  }
+  if (schedule)
+    evidence.schedule_summary = row(
+      hours ? "hours_shift" : "full_time_part_time_indicator",
+      hours ?? String(typeCode),
+    );
+  if (notes.length)
+    evidence.eligibility_notes = row(
+      "extracted evidence quotes; to_apply",
+      [...extracted.quotes, ...(apply ? [apply] : [])].join(" | "),
+    );
+
+  return {
+    ok: true,
+    input: {
+      schemaVersion: 1,
+      opportunityType: "paid_work",
+      entry,
+    },
+    evidence,
+  };
+}
+
+/** Public event type for a schema-v2 candidate's source-field diff. */
+export function eventTypeForSourceDiff(
+  classification: string,
+  changes: Record<string, unknown>,
+): "newly_verified" | "deadline_changed" | null {
+  if (classification === "new") return "newly_verified";
+  if (classification !== "updated") return null;
+  return "post_until" in changes ? "deadline_changed" : "newly_verified";
+}

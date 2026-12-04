@@ -441,6 +441,130 @@ describe("atomic candidate publication", () => {
       status: "pending",
     });
   });
+
+  describe("schema-v2 source candidates", () => {
+    const jobFields = (overrides: Record<string, unknown> = {}) => ({
+      job_id: "900001",
+      agency: "DEPT OF EXAMPLE",
+      business_title: "Program Aide",
+      career_level: "Entry-Level",
+      pay: { from: 42000, to: 52000, frequency: "Annual" },
+      employment_type: "F",
+      work_location: "Brooklyn Floating Staff",
+      post_until: "2099-12-31",
+      to_apply: 'Click the "Apply Now" button.',
+      hours_shift: null,
+      job_description: "Assist the program team with daily operations.",
+      ...overrides,
+    });
+
+    async function insertV2(
+      fields: Record<string, unknown>,
+      classification: "new" | "updated",
+      fieldDiff: Record<string, unknown> = {},
+      extracted?: unknown,
+    ): Promise<string> {
+      const id = await insertCandidate(
+        parseFixture("dycd-syep-baseline.html"),
+        classification,
+      );
+      await sql`
+        UPDATE opportunity_candidates
+        SET normalized_data = ${JSON.stringify({
+          schemaVersion: 2,
+          sourceKind: "jobs-nyc",
+          sourceKey: String(fields.job_id),
+          fields,
+          ...(extracted ? { extracted } : {}),
+        })}::jsonb,
+        evidence = '{}'::jsonb,
+        field_diff = ${JSON.stringify(fieldDiff)}::jsonb
+        WHERE id = ${id}
+      `;
+      return id;
+    }
+
+    it("publishes a mappable Jobs NYC candidate with evidence-backed fields", async () => {
+      const id = await insertV2(
+        jobFields(),
+        "new",
+        {},
+        {
+          fields: {
+            minimum_age: {
+              value: 18,
+              evidence_quote: "at least 18 years old",
+              source_field: "minimum_qual_requirements",
+            },
+          },
+        },
+      );
+      const result = await publishCandidate(sql, id, randomUUID());
+      expect(result).toMatchObject({ ok: true, idempotent: false });
+      const rows = await sql<
+        {
+          borough: string;
+          cost: string;
+          notes: string | null;
+          url: string;
+          event: string;
+        }[]
+      >`
+        SELECT e.borough, e.cost_classification AS cost,
+               e.eligibility_notes AS notes, e.source_url AS url,
+               ev.event_type AS event
+        FROM opportunity_events ev JOIN entries e ON e.id = ev.entry_id
+        WHERE ev.candidate_id = ${id}
+      `;
+      expect(rows[0]).toMatchObject({
+        borough: "Brooklyn",
+        cost: "Paid",
+        event: "newly_verified",
+      });
+      expect(rows[0]?.notes).toContain("Minimum age: 18");
+      expect(rows[0]?.url).toContain("job_id=900001");
+      const again = await publishCandidate(sql, id, randomUUID());
+      expect(again).toMatchObject({ ok: true, idempotent: true });
+    });
+
+    it("updates the same entry for a later candidate of the same posting", async () => {
+      const first = await insertV2(jobFields({ job_id: "900002" }), "new");
+      const a = await publishCandidate(sql, first, randomUUID());
+      const second = await insertV2(
+        jobFields({ job_id: "900002", post_until: "2099-11-30" }),
+        "updated",
+        { post_until: { before: "2099-12-31", after: "2099-11-30" } },
+      );
+      const b = await publishCandidate(sql, second, randomUUID());
+      expect(a.ok && b.ok && a.entryId === b.entryId).toBe(true);
+      const count = await sql<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM entries WHERE source_url LIKE '%job_id=900002'
+      `;
+      expect(count[0]?.count).toBe(1);
+      const event = await sql<{ event_type: string }[]>`
+        SELECT event_type FROM opportunity_events WHERE candidate_id = ${second}
+      `;
+      expect(event[0]?.event_type).toBe("deadline_changed");
+    });
+
+    it("refuses a candidate that cannot be mapped honestly", async () => {
+      const id = await insertV2(
+        jobFields({
+          job_id: "900003",
+          work_location: "Queens-SI Floating Staff",
+        }),
+        "new",
+      );
+      expect(await publishCandidate(sql, id, randomUUID())).toEqual({
+        ok: false,
+        reason: "not_publishable",
+      });
+      const count = await sql<{ count: number }[]>`
+        SELECT count(*)::int AS count FROM entries WHERE source_url LIKE '%job_id=900003'
+      `;
+      expect(count[0]?.count).toBe(0);
+    });
+  });
 });
 
 async function insertCandidate(

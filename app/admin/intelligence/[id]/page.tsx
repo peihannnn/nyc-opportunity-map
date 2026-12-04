@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 
 import { isCurator } from "@/lib/auth/authorize";
+import { mapSourceCandidate } from "@/lib/intelligence/map-to-entry";
 import { getCandidateReview } from "@/lib/intelligence/queries";
 import { getCurrentUser } from "@/lib/supabase/server";
 import { approveCandidateAction, rejectCandidateAction } from "../actions";
@@ -23,12 +24,19 @@ export default async function CandidateReviewPage({
   const materialFields = Array.isArray(candidate.normalizedData.materialFields)
     ? candidate.normalizedData.materialFields
     : [];
+  const mapping =
+    candidate.normalizedData.schemaVersion === 2
+      ? mapSourceCandidate(candidate.normalizedData, {
+          verifiedAt: snapshot.capturedAt,
+        })
+      : null;
   const canApprove =
     candidate.reviewStatus === "pending" &&
-    candidate.normalizedData.schemaVersion === 1 &&
     (candidate.classification === "new" ||
       candidate.classification === "updated") &&
-    candidate.validationErrors.length === 0;
+    candidate.validationErrors.length === 0 &&
+    (candidate.normalizedData.schemaVersion === 1 ||
+      (mapping !== null && mapping.ok));
   return (
     <main className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
       <p className="text-sm font-semibold uppercase tracking-[0.16em] text-blue-700">
@@ -46,13 +54,34 @@ export default async function CandidateReviewPage({
       {candidate.normalizedData.schemaVersion === 2 ? (
         <section className="mt-6 rounded-xl border border-amber-200 bg-amber-50 p-5">
           <h2 className="font-semibold text-amber-950">
-            Source facts awaiting Entry review
+            Source facts and proposed public listing
           </h2>
-          <p className="mt-1 text-sm text-amber-900">
-            These facts are captured for comparison and cannot be published
-            directly.
-          </p>
-          <pre className="mt-4 max-h-[28rem] overflow-auto whitespace-pre-wrap text-xs text-amber-950">
+          {mapping?.ok ? (
+            <p className="mt-1 text-sm text-amber-900">
+              These source facts map to the public listing below. Every
+              populated field has source evidence; approving publishes it.
+            </p>
+          ) : (
+            <div className="mt-1 text-sm text-amber-900">
+              <p>This candidate cannot be published yet:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {(mapping && !mapping.ok ? mapping.reasons : []).map(
+                  (reason) => (
+                    <li key={reason}>{reason}</li>
+                  ),
+                )}
+              </ul>
+            </div>
+          )}
+          {mapping?.ok ? (
+            <pre className="mt-4 max-h-[28rem] overflow-auto whitespace-pre-wrap text-xs text-amber-950">
+              {JSON.stringify(mapping.input.entry, null, 2)}
+            </pre>
+          ) : null}
+          <h3 className="mt-4 text-sm font-semibold text-amber-950">
+            Captured source facts
+          </h3>
+          <pre className="mt-2 max-h-[28rem] overflow-auto whitespace-pre-wrap text-xs text-amber-950">
             {JSON.stringify(candidate.normalizedData.fields, null, 2)}
           </pre>
         </section>
