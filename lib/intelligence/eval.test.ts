@@ -79,11 +79,28 @@ describe("checkCase", () => {
     expect(checkCase(labeledCase()).ready).toBe(true);
   });
 
-  it("rejects a case with any unlabeled field and names it", () => {
+  it("accepts a partly labeled case and lists only the labeled fields", () => {
     const c = labeledCase({ minimum_age: { status: "unlabeled" } });
     const r = checkCase(c);
+    expect(r.ready).toBe(true);
+    expect(r.ready && r.labeledFields).not.toContain("minimum_age");
+    expect(r.ready && r.labeledFields).toContain("residency_required");
+  });
+
+  it("does not score a case with nothing labeled", () => {
+    const c = labeledCase();
+    c.labels = emptyLabels("jobs-nyc");
+    const r = checkCase(c);
     expect(r).toMatchObject({ ready: false });
-    expect(r.ready === false && r.reason).toContain("minimum_age");
+    expect(r.ready === false && r.reason).toContain("no fields labeled");
+  });
+
+  it("still rejects a bad quote on a labeled field when others are unlabeled", () => {
+    const c = labeledCase({
+      minimum_age: { status: "unlabeled" },
+      residency_required: stated("yes", "this text is not in the posting"),
+    });
+    expect(checkCase(c).ready).toBe(false);
   });
 
   it("rejects a stated label whose quote is not in the source text", () => {
@@ -169,6 +186,18 @@ describe("scoreCase outcomes", () => {
         "minimum_age",
       ),
     ).toBe("downgraded_by_validator");
+  });
+
+  it("does not score unlabeled fields, even when the model answered them", () => {
+    const c = labeledCase({ minimum_age: { status: "unlabeled" } });
+    const outcomes = scoreCase(
+      c,
+      result({ minimum_age: predicted(18, "at least 18 years old") }),
+    );
+    expect(outcomes.map((o) => o.field)).not.toContain("minimum_age");
+    expect(outcomes).toHaveLength(
+      Object.keys(SOURCE_SPECS["jobs-nyc"].fields).length - 1,
+    );
   });
 
   it("abstained vs hallucinated_value when the label is absent", () => {

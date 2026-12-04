@@ -34,3 +34,9 @@
 ## Review
 
 Latest run 2026-12-04: format:check, typecheck, lint, build pass; 345 tests pass (36 files; one unrelated DB-timestamp test flaked once and passed on 3 re-runs). Not run: db:migration:smoke, test:db against hosted DB, remote CI, real-API extraction, eval scoring (labels pending), accessibility checks, a deploy.
+
+## Eval scope (2026-12-04)
+
+- [x] Eval scores only labeled fields; minimum set is 4 public fields x 15 Jobs NYC cases
+- [ ] User labels the minimum set (`evals/LABELING_GUIDE.md`, "Minimum set")
+- [ ] Run `npm run eval:run -- --run`; report per-field results with n
