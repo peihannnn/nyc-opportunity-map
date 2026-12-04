@@ -5,7 +5,7 @@ import { contextIndicators, type ContextIndicator } from "@/lib/db/schema";
 import { selectCompleteIndicators, type CompleteIndicator } from "./coverage";
 
 /**
- * Query layer for Context Indicators on the Comparison View.
+ * Query layer for Context Indicators.
  *
  * Follows the same injected-client pattern as `lib/entries/queries.ts`: the
  * `db` handle is passed in, so this module has NO runtime dependency on a

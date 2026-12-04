@@ -1,0 +1,30 @@
+{
+  "caseId": "jobs-nyc-795544",
+  "sourceKind": "jobs-nyc",
+  "sourceKey": "795544",
+  "inputs": {
+    "job_description": "In order to be considered for this position candidate must be serving permanently in the title of Service Inspector, or must have taken, passed, and be reachable on the Open Competitive Service Inspector Exam #5130.   The Parking Operations, Planning and Analysis/Security Operations Group is seeking to hire a Service Inspector who will be responsible for using predetermined operating procedures to evaluate conditions of DOT Parking Fields, Garages, Parking Facilities, Muni Meters, and all aspects of the revenue collections process. The incumbent will conduct inspections of vehicles and parking meters following prescribed routes, maintain collection information reports and assist with special inspections and investigations. Provide up to date information to supervisors with changes needed regarding inspections, routes, and related operating problems. Perform additional security/investigation related work and investigate complaints involving various parking services. The candidate must abide by the security operations confidentiality requirements while performing duties.   Work Location: 66-26 Metropolitan Avenue Middle Village, NY 11379 Hours/Shift: 35 Hours / M-F / Shift TBD  To Apply All resumes are to be submitted electronically using one of the following methods:  Current employees please log on into Employee Self Service at https://hrb.nycaps.nycnet and follow the Careers Link and search for Job ID #: 795544 No phone calls, faxes or personal inquiries permitted. Only applicants under consideration will be contacted. Most public libraries have computers available for use. Note: New hires must reside in NYC for the first two years of employment. Appointments are subject to OMB approval. For more information about DOT, visit us at: www.nyc.gov/dot.",
+    "minimum_qual_requirements": "1. A four year high school diploma or its educational equivalent; or   2. Education and/or experience equivalent to \"\"1\"\" above.  One year of full time satisfactory work experience is equivalent to one year of high school.    License Requirement  A Motor Vehicle Driver's License valid in the State of New York.",
+    "preferred_skills": "•\tExperience in the Security-related field. •\tGood communication skills. •\tGood report writing skills. •\tComputer skills."
+  },
+  "labels": {
+    "education_requirement": {
+      "status": "unlabeled"
+    },
+    "minimum_age": {
+      "status": "unlabeled"
+    },
+    "documents_or_materials": {
+      "status": "unlabeled"
+    },
+    "how_to_apply": {
+      "status": "unlabeled"
+    },
+    "residency_required": {
+      "status": "unlabeled"
+    },
+    "schedule_detail": {
+      "status": "unlabeled"
+    }
+  }
+}

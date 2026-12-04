@@ -1,0 +1,32 @@
+{
+  "caseId": "sbs-courses-6a5ff1fcc83f",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "a3dd72e4f8013e756f56af9e7a9f7da8b13ef736901711ea83115882dbad0c18",
+  "inputs": {
+    "description": "Patient Care Technicians (PCT) are a vital part of today's medical workforce. Under the supervision of doctors  nurses  and other medical professionals  PCTs help tend to sick and injured patients. .",
+    "cost_includes": "Classroom Hours 346.0   Lab Hours 0.0   Internship Hours 100.0   Practical Hours 0.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Web-Based",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

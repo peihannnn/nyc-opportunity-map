@@ -30,11 +30,21 @@ export function EntryCard({ entry }: { entry: Entry }) {
   const location = entry.neighborhood
     ? `${entry.neighborhood}, ${entry.borough}`
     : entry.borough;
+  const opportunityKind =
+    entry.costClassification === "Paid"
+      ? "Paid opportunity"
+      : entry.costClassification === "Free" &&
+          entry.category === "Career-Readiness Programs"
+        ? "Free career training"
+        : "Community opportunity";
 
   return (
     <li className="h-full list-none">
-      <article className="flex h-full flex-col rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition hover:border-gray-300 hover:shadow-md">
+      <article className="flex h-full flex-col rounded-[var(--radius-card)] border border-gray-200 bg-white p-5 shadow-[var(--shadow-card)] transition hover:border-gray-300 motion-safe:hover:-translate-y-0.5 motion-safe:hover:shadow-[var(--shadow-lift)]">
         <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center rounded-full border border-teal-200 bg-teal-50 px-2.5 py-0.5 text-xs font-semibold text-teal-950">
+            {opportunityKind}
+          </span>
           <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-900">
             {entry.category}
           </span>
@@ -74,11 +84,24 @@ export function EntryCard({ entry }: { entry: Entry }) {
           </p>
 
           <DecisionFact label="Format" value={entry.deliveryFormat} />
+          <DecisionFact
+            label="Eligibility"
+            value={entry.eligibilityNotes ?? entry.stageEligibility.join(", ")}
+          />
           <DecisionFact label="Deadline" value={formatDeadline(entry)} />
           <DecisionFact label="Schedule" value={entry.scheduleSummary} />
           <DecisionFact
             label="Pay or stipend"
             value={entry.compensationSummary}
+          />
+          <DecisionFact
+            label="Verified"
+            value={entry.lastVerifiedAt.toLocaleDateString("en-US", {
+              month: "short",
+              day: "numeric",
+              year: "numeric",
+              timeZone: "UTC",
+            })}
           />
 
           {entry.tags && entry.tags.length > 0 ? (

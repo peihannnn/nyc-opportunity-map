@@ -10,7 +10,7 @@ import { FIVE_BOROUGHS, countByBorough, filterEntriesByBorough } from "./geo";
 /**
  * Feature: opportunity-map, Property 9: count-accuracy-map
  *
- * Property 9: Count accuracy across Map and Comparison Views (Map side).
+ * Property 9: Count accuracy in the Map View.
  *
  * For any dataset with mixed hidden/retired flags and varied boroughs, the Map
  * View's per-borough counts equal the EXACT count of non-hidden, non-retired

@@ -1,0 +1,56 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import postgres from "postgres";
+
+import { isCurator } from "@/lib/auth/authorize";
+import {
+  publishCandidate,
+  rejectCandidate,
+  type PublicationResult,
+} from "@/lib/intelligence/publication";
+import { getCurrentUser } from "@/lib/supabase/server";
+
+export async function approveCandidateAction(
+  candidateId: string,
+): Promise<PublicationResult | { ok: false; reason: "unauthorized" }> {
+  const user = await getCurrentUser();
+  if (!isCurator(user) || !user?.id)
+    return { ok: false, reason: "unauthorized" };
+  const sql = connection();
+  try {
+    const result = await publishCandidate(sql, candidateId, user.id);
+    if (result.ok) {
+      revalidatePath("/");
+      revalidatePath("/directory");
+      revalidatePath("/admin/intelligence");
+    }
+    return result;
+  } finally {
+    await sql.end();
+  }
+}
+
+export async function rejectCandidateAction(
+  candidateId: string,
+  formData: FormData,
+): Promise<void> {
+  const user = await getCurrentUser();
+  if (!isCurator(user) || !user?.id) throw new Error("Unauthorized");
+  const note = String(formData.get("note") ?? "").trim();
+  if (!note) throw new Error("A rejection reason is required.");
+  const sql = connection();
+  try {
+    await rejectCandidate(sql, candidateId, user.id, note);
+    revalidatePath("/admin/intelligence");
+    revalidatePath(`/admin/intelligence/${candidateId}`);
+  } finally {
+    await sql.end();
+  }
+}
+
+function connection() {
+  const url = process.env.DATABASE_URL;
+  if (!url) throw new Error("DATABASE_URL is required.");
+  return postgres(url, { max: 1 });
+}

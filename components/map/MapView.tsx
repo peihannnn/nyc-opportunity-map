@@ -39,7 +39,7 @@ export function MapView() {
   const queryString = searchParams.toString();
 
   // The selected borough IS the URL `borough` filter — a single source of
-  // truth shared with the Directory and Comparison views and with the
+  // truth shared with the Directory view and with the
   // `/api/entries` fetch below. Only one of the five real boroughs is honored
   // as a map selection (Citywide/unknown values are ignored here).
   const boroughParam = searchParams.get("borough");
@@ -128,9 +128,6 @@ export function MapView() {
   const directoryHref = queryString
     ? `/directory?${queryString}`
     : "/directory";
-  const compareHref = queryString
-    ? `/comparison?${queryString}`
-    : "/comparison";
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
@@ -150,12 +147,6 @@ export function MapView() {
             {queryString
               ? "Back to the directory (keeps your filters)"
               : "Browse the full directory"}
-          </Link>
-          <Link
-            href={compareHref}
-            className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-          >
-            Compare boroughs
           </Link>
         </p>
       </header>

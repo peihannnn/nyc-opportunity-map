@@ -8,6 +8,26 @@
 
 **V1 primary user:** An NYC resident ages 16–24 seeking paid work or free career training
 
+## 2026-11-30 rebaseline
+
+This PRD remains the product and launch contract. Implementation sequencing now
+lives in the coordinated data and visual specs:
+
+- `../opportunity-intelligence-data-foundation/`
+- `../opportunity-pulse-visual-experience/`
+
+Verified repository status:
+
+| Classification | Requirements |
+| --- | --- |
+| Completed foundation | Public directory/detail/map/comparison routes; official source and verification display; stateless no-account browsing; curator authentication; create/edit workflow; hidden/retired exclusion; seed/admin validation; weekly URL-health sweep |
+| Partial | Actionable fields exist but age, type, service-area and start/duration structures remain incomplete; map has a list alternative but no verified seed coordinates; curator dashboard has health review but not candidate approval, close, retire, or reverification completion |
+| Missing | 40-listing launch inventory; decision-oriented V1 filters; immutable source captures; deterministic content change detection; approved change events; CI; automated accessibility/performance gates; five-person usability evidence; production deployment runbook |
+| Obsolete or reframed | Broad 30–50 multi-category seed is replaced by 40 actionable paid-work/free-training listings; map and borough comparison remain available but are not V1 launch dependencies; URL reachability is not treated as content verification |
+
+The initial 5–10 listing intelligence pilot validates the operating workflow; it
+does not reduce the 40-listing public launch requirement below.
+
 ## Product summary
 
 Opportunity Map helps a young New Yorker move from “I need work or training” to

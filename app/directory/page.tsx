@@ -58,7 +58,6 @@ export default async function DirectoryPage({
   if (filters.cost !== undefined) viewParams.set("cost", filters.cost);
   const viewQuery = viewParams.toString();
   const mapHref = viewQuery ? `/map?${viewQuery}` : "/map";
-  const compareHref = viewQuery ? `/comparison?${viewQuery}` : "/comparison";
 
   let entries: Entry[];
   let lastUpdated: Date | null;
@@ -89,12 +88,6 @@ export default async function DirectoryPage({
             className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
           >
             Map view
-          </Link>
-          <Link
-            href={compareHref}
-            className="font-medium text-blue-700 underline underline-offset-2 hover:text-blue-900 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
-          >
-            Compare boroughs
           </Link>
           <Link
             href="/data-sources"

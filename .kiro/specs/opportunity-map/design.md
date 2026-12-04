@@ -8,6 +8,25 @@ helps that user find credible options, compare practical requirements, and reach
 an official application or enrollment step. The V1 geography covers the five
 NYC boroughs only.
 
+### 2026-11-30 architecture overlay
+
+The implemented architecture remains Next.js, React, TypeScript, Tailwind,
+Supabase PostgreSQL, Drizzle, existing auth/RLS, and existing public routes.
+MERN, MongoDB, Svelte/SvelteKit, and Three.js are explicitly out of scope.
+
+Two coordinated specs extend this design without replacing it:
+
+- `../opportunity-intelligence-data-foundation/design.md` defines the minimal
+  official source -> immutable snapshot -> candidate -> deterministic diff ->
+  curator decision -> Entry/event publication path.
+- `../opportunity-pulse-visual-experience/design.md` defines the approved-event
+  Pulse and a measured MapLibre proof of concept with list parity.
+
+Current Entry/actionable fields are a partial implementation of this document's
+V1 contract. Existing URL health checks measure reachability only; they do not
+provide source-content evidence. MapLibre adoption is conditional, and Leaflet
+remains the production map until the proof-of-concept gates pass.
+
 The application has two distinct user surfaces:
 - **Public site** — a browsable, searchable directory with a Map View and Comparison View, accessible to anyone with no account required.
 - **Admin Interface** — a password-protected tool for a single Curator to manage Directory Entries.

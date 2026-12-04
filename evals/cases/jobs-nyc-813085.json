@@ -1,0 +1,29 @@
+{
+  "caseId": "jobs-nyc-813085",
+  "sourceKind": "jobs-nyc",
+  "sourceKey": "813085",
+  "inputs": {
+    "job_description": "TASK FORCE: \t\tINFORMATION SYSTEMS  UNIT:\t\tApplications Development   JOB TITLE: \t\t\tOne (1) Assistant Analyst/ Analyst/ Senior Analyst (Programmer Analyst)  CONTROL CODE: \tOTH-27-01   SUMMARY:   The Mayor’s Office of Management and Budget (OMB) is the City government's chief financial agency. OMB's staff of analysts and experts assembles and oversees the Mayor’s expense and capital budgets, which fund the services and activities of approximately 90 City agencies and entities.  Within OMB, the Information Systems Task Force supports the agency’s staff by providing the hardware and software necessary for budget preparation and analysis. The Task Force’s Applications Development Unit provides support for application development, deployment and maintenance that are not part of a broader citywide initiative, publication support during the financial plan process, and technical support to the OMB user community.  JOB DESCRIPTION:   The duties of this position include, but are not limited to, the following activities:   •\tSupport custom tools and templates used to create and maintain financial plan report publications. •\tPerform extract, transform, load (ETL) tasks and migrate applications from legacy platforms to modern systems. •\tDesign, build, and administer internal and external OMB applications outside broader citywide initiatives. •\tPartner with OMB staff and executive leadership to select platforms and tools that fit specific business needs. •\tServe as a technical resource for OMB management and users.  QUALIFICATIONS:   •\tMust have intern/work experience in a relevant field. •\tAppian development experience is highly preferred. •\tStrong proficiency in a C-style language preferred. •\tSQL-style database proficiency preferred. •\tPower Platform development is desirable. •\tR, RStudio, Python, Microsoft Azure (ML, Data Lake, Synapse) are desirable. •\tProficiency with Microsoft virtual environments, cloud services, SharePoint, Microsoft Office software (Word, Excel, Access, Project, and PowerPoint), Microsoft PowerShell and other modern tools are desirable. •\tExperienced with modern software development methodologies and terminologies. •\tAbility to work calmly and proficiently with low supervision. •\tAbility to prioritize and complete tasks, meeting strict deadlines. •\tAttention to detail. •\tExcellent interpersonal skills with the ability to maintain working relationships with the utmost professionalism. •\tSome flexibility to work late nights and/or weekends.   REQUIREMENTS:   A cover letter is required to be considered for this position. Applications submitted without a cover letter will not be considered.  Assistant Analyst ($60,764+): Bachelor's degree and some experience in application development and database reporting using SQL access methods.     Analyst ($77,327+): Bachelor's degree and a minimum of two years of full-time experience in application development and database reporting using SQL access methods.   Senior Analyst ($86,995): Bachelor's degree and a minimum of three years of full-time experience in application development and database reporting using SQL access methods.    Studies have shown that women, people of color, and other under-represented groups are less likely  to apply for jobs unless they believe they are able to perform every task in the job description. We are interested in finding the best candidate for the job and will consider any equivalent combination of knowledge, skills, education, and experience to meet the qualifications. If you are interested in applying, we encourage you to think broadly about your background and skill set for the role   THE OFFICE OF MANAGEMENT AND BUDGET AND THE CITY OF NEW YORK ARE INCLUSIVE EQUAL OPPORTUNITY EMPLOYERS COMMITTED TO RECRUITING AND RETAINING A DIVERSE WORKFORCE AND PROVIDING A WORK ENVIRONMENT THAT IS FREE FROM DISCRIMINATION AND HARASSMENT BASED UPON ANY LEGALLY PROTECTED STATUS OR PROTECTED CHARACTERISTIC, INCLUDING BUT NOT LIMITED TO AN INDIVIDUAL'S SEX, RACE, COLOR, ETHNICITY, NATIONAL ORIGIN, AGE, RELIGION, DISABILITY, SEXUAL ORIENTATION, VETERAN STATUS, GENDER IDENTITY, OR PREGNANCY.  You must be a City resident within 90 days of the date of appointment and you must be legally eligible to work in the United States.  SUBMISSION OF A RESUME IS NOT A GUARANTEE THAT YOU WILL RECEIVE AN INTERVIEW; ONLY THOSE CANDIDATES UNDER CONSIDERATION WILL BE CONTACTED.   This is a hybrid position with in-person days located at OMB’s offices at 255 Greenwich Street",
+    "minimum_qual_requirements": "1. A baccalaureate degree from an accredited college."
+  },
+  "labels": {
+    "education_requirement": {
+      "status": "unlabeled"
+    },
+    "minimum_age": {
+      "status": "unlabeled"
+    },
+    "documents_or_materials": {
+      "status": "unlabeled"
+    },
+    "how_to_apply": {
+      "status": "unlabeled"
+    },
+    "residency_required": {
+      "status": "unlabeled"
+    },
+    "schedule_detail": {
+      "status": "unlabeled"
+    }
+  }
+}

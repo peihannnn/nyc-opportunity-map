@@ -1,0 +1,3 @@
+-- Intentionally empty.
+-- Development records are loaded explicitly with `npm run db:seed:dev` so
+-- starting an isolated Supabase stack never fabricates or overwrites listings.

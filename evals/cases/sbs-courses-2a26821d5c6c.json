@@ -1,0 +1,33 @@
+{
+  "caseId": "sbs-courses-2a26821d5c6c",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "d3ef743f3208ba26d11fe50ee3f350fa20efe7e3d51bf422784badff1f756e7a",
+  "inputs": {
+    "description": "This course provides you with the knowledge and skills you will need for work as a Customer Service Representative. You will learn how to interact with customers  how to provide information in response to inquiries about products and services  and how to resolve customer's complaints. As a customer service representative you may assist individuals interested in opening accounts for various utilities such as electricity and gas  or for communication services such as cable television and telephone. .Upon completion of training student will receive certificate of completion. .",
+    "prerequisites": "High School Diploma GED or Entrance Test .",
+    "cost_includes": "Classroom Hours 125.0   Lab Hours 0.0   Internship Hours 0.0   Practical Hours 0.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Classroom Training",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

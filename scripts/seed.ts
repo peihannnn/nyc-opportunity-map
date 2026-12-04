@@ -71,7 +71,9 @@ async function main(): Promise<void> {
 
   const records = parsed as unknown[];
   console.log(`Seeding from: ${filePath}`);
-  console.log(`Mode:         ${replace ? "replace (destructive)" : "insert (safe, no delete)"}`);
+  console.log(
+    `Mode:         ${replace ? "replace (destructive)" : "insert (safe, no delete)"}`,
+  );
   console.log(`Records found: ${records.length}`);
 
   const { db, client } = createDbClient();
@@ -95,7 +97,9 @@ async function main(): Promise<void> {
       console.error("");
       console.error("Seed summary");
       console.error(`  file used:          ${filePath}`);
-      console.error(`  mode:               refused (safe mode, table not empty)`);
+      console.error(
+        `  mode:               refused (safe mode, table not empty)`,
+      );
       console.error(`  records deleted:    0`);
       console.error(`  records inserted:   0`);
       console.error(`  exit status:        1 (refused)`);
@@ -117,7 +121,9 @@ async function main(): Promise<void> {
       console.error("");
       console.error("Seed summary");
       console.error(`  file used:          ${filePath}`);
-      console.error(`  records validated:  ${records.length - err.invalid.length} of ${records.length}`);
+      console.error(
+        `  records validated:  ${records.length - err.invalid.length} of ${records.length}`,
+      );
       console.error(`  records deleted:    0`);
       console.error(`  records inserted:   0`);
       console.error(`  exit status:        1 (validation error)`);
@@ -129,7 +135,9 @@ async function main(): Promise<void> {
     // were written. Surface the message (never the connection string).
     const reason = err instanceof Error ? err.message : String(err);
     console.error("");
-    console.error("Seed failed during the database transaction (rolled back — no rows written).");
+    console.error(
+      "Seed failed during the database transaction (rolled back — no rows written).",
+    );
     console.error(`  ${reason}`);
     console.error("");
     console.error("Seed summary");

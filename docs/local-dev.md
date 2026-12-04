@@ -1,91 +1,66 @@
-# Local Development
+# Local development
 
-This document describes how to run the Opportunity Map local development stack
-(Postgres + Supabase Studio) and how to configure environment variables.
-
-> **Status:** The local stack cannot run yet. The required tools (Docker
-> Desktop and the Supabase CLI) are **not installed** in this environment, and
-> `supabase/config.toml` has **not** been generated. Installing the tools and
-> running `supabase init` / `supabase start` are pending manual steps awaiting
-> user approval (see [Pending steps](#pending-steps)).
+How to run Opportunity Map locally and what each environment variable is for.
 
 ## Prerequisites
 
-Both of the following must be installed **before** the local stack can run.
-Neither is installed yet in this environment:
+- Node.js 20+
+- Docker Desktop (running)
+- Supabase CLI (installed through the project's dev dependencies: use `npx supabase ...`)
 
-- **Docker Desktop** — the Supabase local stack runs its Postgres database and
-  Studio UI inside Docker containers. Docker must be installed and running.
-- **Supabase CLI** — used to initialize and boot the local stack
-  (`supabase init`, `supabase start`).
+## First run
 
-Installing these is a manual step that has not been performed yet. Do not
-assume the commands below will succeed until the prerequisites are in place.
+```bash
+npm install
+cp .env.local.example .env.local
+npx supabase start          # prints local URLs and keys
+```
 
-## Intended workflow (once tools are installed)
+Copy the values printed by `supabase start` into `.env.local`:
 
-1. **Initialize the Supabase project files** (one-time):
+| `.env.local` variable                  | Source                                                                     |
+| -------------------------------------- | -------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`             | API URL (default `http://localhost:54321`)                                 |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | publishable key                                                            |
+| `SUPABASE_SECRET_KEY`                  | secret key (server-only)                                                   |
+| `DATABASE_URL`                         | DB URL (default `postgresql://postgres:postgres@localhost:54322/postgres`) |
+| `CRON_SECRET`                          | any long random string                                                     |
 
-   ```bash
-   supabase init
-   ```
+The output of `supabase start` is the source of truth for the defaults above.
+`.env.local` is gitignored; never commit it. See `.env.local.example` for which
+variables are public (`NEXT_PUBLIC_*`) and which are server-only.
 
-   This generates the `supabase/` directory and `supabase/config.toml`.
+Then load data and start the app:
 
-   > `supabase/config.toml` is **not** yet present in this repository because
-   > `supabase init` has not been run. It is intentionally deferred until the
-   > Supabase CLI is installed and approved. Do not hand-author this file.
+```bash
+npm run db:seed:dev          # hand-written development seed (local only)
+npm run dev                  # http://localhost:3000
+```
 
-2. **Boot the local stack:**
+## Real source data
 
-   ```bash
-   supabase start
-   ```
+```bash
+npm run ingest:open-data     # fetches Jobs NYC + SBS courses, creates candidates
+npm run extract:open-data    # dry run: counts candidates needing LLM extraction
+```
 
-   This boots a local Postgres database and Supabase Studio via Docker. On
-   first run it downloads container images, which can take several minutes.
+Extraction calls the Anthropic API only with `-- --run`. It needs
+`ANTHROPIC_API_KEY` in `.env.local` (or an `ant auth login` profile). See the
+extraction and eval scripts' header comments for flags.
 
-## Expected local service URLs
+## Checks
 
-When `supabase start` completes, it prints the local service URLs and keys.
-The values below are the **standard Supabase CLI defaults** — treat them as the
-expected values and **confirm them against the actual `supabase start`
-output**, which is the source of truth:
+```bash
+npm run format:check && npm run typecheck && npm run lint && npm test && npm run build
+npm run db:migration:smoke   # needs `supabase start`
+npm run test:db              # needs `supabase start`
+```
 
-| Service      | Maps to env var              | Default URL (confirm against CLI output)                 |
-| ------------ | ---------------------------- | -------------------------------------------------------- |
-| API          | `NEXT_PUBLIC_SUPABASE_URL`   | `http://localhost:54321`                                 |
-| Database     | `DATABASE_URL`               | `postgresql://postgres:postgres@localhost:54322/postgres` |
-| Studio (UI)  | —                            | `http://localhost:54323`                                 |
+## Troubleshooting
 
-`supabase start` also prints the local publishable key and secret key — use
-those for `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`.
-
-## Configuring environment variables
-
-1. Copy the example file to your local, gitignored env file:
-
-   ```bash
-   cp .env.local.example .env.local
-   ```
-
-2. Fill in `.env.local` with the real values from the `supabase start` output
-   (local) or the Supabase dashboard (cloud). `.env.local` is gitignored and
-   must never be committed.
-
-See `.env.local.example` for the full list of variables and which are public
-(`NEXT_PUBLIC_*`) versus server-only (`DATABASE_URL`,
-`SUPABASE_SECRET_KEY`, `CRON_SECRET`).
-
-## Pending steps
-
-The following steps are **not yet done** and require user approval before
-proceeding (they involve installing tools, running the CLI, or creating cloud
-resources):
-
-- [ ] Install Docker Desktop
-- [ ] Install the Supabase CLI
-- [ ] Run `supabase init` (generates `supabase/config.toml`)
-- [ ] Run `supabase start` and confirm the local Postgres connection + Studio UI
-- [ ] Create a cloud Supabase project in the dashboard for staging/production
-      (record project URL and anon/service-role keys)
+- `ECONNREFUSED 127.0.0.1:54322`: Docker or the Supabase stack is not running.
+  Start Docker, then `npx supabase start`.
+- Port conflicts: `npx supabase stop --no-backup`, free the ports in
+  `supabase/config.jsonc`, then start again.
+- `Migration smoke tests refuse non-local DATABASE_URL hosts`: use the local URL
+  from `npx supabase status`. The guard is intentional; do not bypass it.

@@ -1,0 +1,33 @@
+{
+  "caseId": "sbs-courses-6acea48f78df",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "87f3e70cd35c20b1950b93e882995402f0c6ec10ffd903fd628ce600d15f5513",
+  "inputs": {
+    "description": "This course teaches you how to build and troubleshoot a computer. It also prepares you for the A+ Certification exam. This course further focuses on using Cisco Catalyst switches and Cisco routers connected in local-area networks (LANs) and wide-area networks (WAN). This course also prepares you for the Cisco Certified Network Associate (CCNA) Exam. Upon successful completion of the course  the student will be awarded a certificate of completion in &quot; PC Technician CISCO Network Associate.&quot; . .Topics Covered: . .PC Technician - 75 hours . .Inter-Network Devices -75 hours . .This course includes the exam fee for the Cisco Certified Network Associate (200-301 CCNA) exam administered by Cisco. The school will schedule the student for the exam upon request for the next available date. The exam fee will be paid only once. If a student does not appear for the scheduled exam  they will forfeit the exam fee. If a student wants to retake the exam  they will be liable for the retake fee. .",
+    "prerequisites": "High School Diploma GED or Passing score in Ability to Benefit Exam .",
+    "cost_includes": "Classroom Hours 150.0   Lab Hours 0.0   Internship Hours 0.0   Practical Hours 0.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Classroom Training",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

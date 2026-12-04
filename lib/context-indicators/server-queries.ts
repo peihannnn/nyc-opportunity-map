@@ -8,7 +8,7 @@ import {
 } from "./queries";
 
 /**
- * Production entry point for Context Indicators on the Comparison View.
+ * Production entry point for Context Indicators.
  *
  * Binds the protected application database client to the guard-free query. Like
  * `lib/entries/server-queries.ts`, its `server-only` import (plus the one in

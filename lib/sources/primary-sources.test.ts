@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { SeedRecord } from "@/lib/seed/types";
-import { buildPrimarySources } from "./primary-sources";
+import { buildPrimarySources, canonicalSourceUrl } from "./primary-sources";
 
 /**
  * Unit tests for `buildPrimarySources`, the pure helper that feeds the Data
@@ -158,5 +158,34 @@ describe("buildPrimarySources — dev seed regression", () => {
     // Sorted ascending by organization (case-insensitive).
     const orgs = sources.map((s) => s.organization.toLowerCase());
     expect([...orgs].sort()).toEqual(orgs);
+  });
+});
+
+describe("canonicalSourceUrl", () => {
+  it("collapses per-record NYC Open Data API links to the dataset page", () => {
+    expect(
+      canonicalSourceUrl(
+        "https://data.cityofnewyork.us/resource/kpav-sd4t.json?job_id=123",
+      ),
+    ).toBe("https://data.cityofnewyork.us/d/kpav-sd4t");
+  });
+
+  it("leaves other URLs unchanged", () => {
+    const url = "https://www.nyc.gov/site/dycd/page.page?x=1";
+    expect(canonicalSourceUrl(url)).toBe(url);
+    expect(canonicalSourceUrl("not a url")).toBe("not a url");
+  });
+
+  it("lets many postings from one dataset count as one source", () => {
+    const rows = ["1", "2", "3"].map((id) => ({
+      source_org_name: "NYC Open Data: Jobs NYC Postings",
+      source_url: canonicalSourceUrl(
+        `https://data.cityofnewyork.us/resource/kpav-sd4t.json?job_id=${id}`,
+      ),
+      last_verified_at: "2026-12-04",
+    }));
+    const sources = buildPrimarySources(rows);
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.entryCount).toBe(3);
   });
 });

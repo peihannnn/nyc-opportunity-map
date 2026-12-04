@@ -1,0 +1,33 @@
+{
+  "caseId": "sbs-courses-9ce30ce79f83",
+  "sourceKind": "sbs-courses",
+  "sourceKey": "b10045e4e02c2d2ecd5d891e40acfbb2c55626ecb6122c14f811ab1a7aa939fd",
+  "inputs": {
+    "description": "Learn to drive to obtain a permit and license for School Bus with Endorsements such as: Passengers Endorsement  Tanker Vehicle  Hazardous Material and become a Commerical Bus Driver with a Class &quot;B-P&#39; License.This bus driver school education program is designed for individuals who have no experience with Class B commercial vehicles. The course length and curriculum are designed to promote professional safe driving techniques and for the successful completion of the CDL Skills Test. Aspects of safe operation of the bus will be addressed both in a classroom setting and throughout the behind-the-wheel training incorporating deliberate situations. Individuals obtaining aClass Bwith aPassengersendorsement are qualified to operate aClass B straight truck or charter bus. This Program includes all DMV fees and course registration fees along with two road tests per student. .",
+    "prerequisites": "requires to be 18 yrs of age or older Regular Drivers License Required .",
+    "cost_includes": "Classroom Hours 80.0   Lab Hours 0.0   Internship Hours 0.0   Practical Hours 30.0",
+    "financial_aid_text": "Some types of Financial Aid are provided.",
+    "delivery_method": "Classroom Training",
+    "schedule": "Check with school to receive most updated schedule"
+  },
+  "labels": {
+    "prerequisites_summary": {
+      "status": "unlabeled"
+    },
+    "education_or_license_required": {
+      "status": "unlabeled"
+    },
+    "cost_total_usd": {
+      "status": "unlabeled"
+    },
+    "cost_includes_summary": {
+      "status": "unlabeled"
+    },
+    "financial_aid_available": {
+      "status": "unlabeled"
+    },
+    "delivery_method": {
+      "status": "unlabeled"
+    }
+  }
+}

@@ -54,7 +54,9 @@ describe("data/seed.dev.json", () => {
         console.log(`[${index}] ${name}: VALID`);
       } else {
         invalidCount += 1;
-        console.log(`[${index}] ${name}: INVALID -> ${result.errors.join("; ")}`);
+        console.log(
+          `[${index}] ${name}: INVALID -> ${result.errors.join("; ")}`,
+        );
       }
     });
 

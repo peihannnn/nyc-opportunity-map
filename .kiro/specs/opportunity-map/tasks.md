@@ -1,11 +1,25 @@
 # Implementation Plan: Opportunity Map
 
-> **Re-baselining required:** The V1 PRD was rewritten around one primary user
-> and a paid-work/free-training find–compare–apply task. This task list documents
-> the current implementation baseline and its legacy requirement references; it
-> is not the new V1 priority order. Update this plan from the authoritative
-> product contract and engineering acceptance criteria in `requirements.md` and
-> `design.md` before changing application code.
+> **Rebaselined 2026-11-30:** This is retained as implementation history, not the
+> current priority order. New work follows
+> `../opportunity-intelligence-data-foundation/tasks.md` and
+> `../opportunity-pulse-visual-experience/tasks.md`.
+
+### Authoritative status correction
+
+The legacy checkboxes do not fully reflect repository evidence. Use this table
+when interpreting the tasks below.
+
+| Classification | Legacy work |
+| --- | --- |
+| Completed | 1–7, 9–15, curator authentication/middleware in 16, create/edit in 17, source-health route/classification/concurrency/cron in 19–20 |
+| Partial | 16 because production curator provisioning is manual; 18 because health metrics exist but retire/reverify workflow does not; 21–26 because unit/property coverage and README exist but CI, automated accessibility/performance, comprehensive integration, deployment, and release evidence do not |
+| Missing | 8 launch inventory; 14.3 composite-field response property; 17.2 final round-trip property; close/retire/reverify operations; local-to-production release runbook |
+| Obsolete or reframed | Task 8's broad 30–50 multi-category dataset is superseded by the PRD's 40 actionable paid-work/free-training launch gate; map/comparison work is maintained but is not a core V1 launch dependency; URL health is not content verification |
+
+The first new implementation task is the shared CI quality gate, followed by the
+one-source intelligence vertical slice. No legacy unchecked box should be
+treated as higher priority without reference to the new specs.
 
 ## Overview
 

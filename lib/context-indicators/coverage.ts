@@ -4,9 +4,9 @@ import { FIVE_BOROUGHS } from "@/lib/map/geo";
 /**
  * Pure coverage logic for Context Indicators (Requirement 3.4).
  *
- * A Context Indicator may be shown on the Comparison View ONLY when it has a
+ * A Context Indicator may be shown ONLY when it has a
  * value for ALL FIVE boroughs. Showing an indicator that covers only some
- * boroughs would invite a misleading partial comparison, so any `indicator_id`
+ * boroughs would invite a misleading partial view, so any `indicator_id`
  * missing even one borough is dropped entirely.
  *
  * This logic is kept pure (no DB) so it can be unit/property-tested directly;

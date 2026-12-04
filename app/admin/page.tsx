@@ -59,6 +59,12 @@ export default async function AdminDashboardPage() {
             </p>
           </div>
           <Link
+            href="/admin/intelligence"
+            className="inline-flex min-h-11 items-center rounded-md border border-blue-200 bg-white px-4 text-sm font-semibold text-blue-800 hover:bg-blue-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+          >
+            Review intelligence
+          </Link>
+          <Link
             href="/admin/entries/new"
             className="inline-flex min-h-11 items-center rounded-md bg-blue-700 px-4 text-sm font-semibold text-white hover:bg-blue-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
           >
