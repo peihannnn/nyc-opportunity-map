@@ -42,3 +42,6 @@ next-env.d.ts
 
 # Allow the committed env template (negation must follow the .env* rule above)
 !.env.local.example
+
+# local working notes
+/tasks/
